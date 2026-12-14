@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>7.css 标题栏基准</title>
+    <!-- 量"标题栏按钮到底离窗框多远"用的最小窗口。
+         用同一份 node_modules 里的 7.css，不靠眼睛对比截图：
+           node tools/shot.mjs "file:///<repo>/tools/caption-ref.html" shots/ref.png 420 220 0 \
+             "(<取矩形表达式，见 docs/验收清单.md>)"
+         原生实测：窗口顶 → 按钮顶 1.5px，窗口右 → 按钮右 8px。
+         HUD 的玻璃标题栏多 4px 上内边距，所以按钮组要 -4px 顶回上边框，
+         右侧保持 --w7-w-space（6px）不动。 -->
+    <link rel="stylesheet" href="../node_modules/7.css/dist/7.css" />
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #2f5f8f;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="window glass active" style="width: 300px" id="w">
+      <div class="title-bar" id="tb">
+        <div class="title-bar-text">My First Program</div>
+        <div class="title-bar-controls" id="ctl">
+          <button aria-label="Minimize"></button>
+          <button aria-label="Maximize"></button>
+          <button aria-label="Close" id="cl"></button>
+        </div>
+      </div>
+      <div class="window-body"><p>Hello, world!</p></div>
+    </div>
+  </body>
+</html>

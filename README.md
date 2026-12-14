@@ -95,6 +95,7 @@ public/fish/         鱼侧视图源图 + tex/（3D 不透明）+ var/（UI 透�
 tools/
   fish-tex.py        生成 48 个贴图键（花纹/色调变体）
   portrait-test.html 390×844 竖屏自检（iframe）
+  caption-ref.html   7.css 原生窗口基准（量标题栏按钮离窗框多远）
   shot.mjs           无头截图 + 读 `?uidebug=1` 矩形（CDP，可设手机视口/触摸）
 docs/                设计与验收文档
 ```

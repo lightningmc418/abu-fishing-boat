@@ -1808,18 +1808,15 @@ body {
   min-height: 22px;
 }
 
-/* 原版 Win7 的标题栏按钮是**贴边**的：× 的上沿和右沿直接顶到窗口边线。
- * 7.css 的 .title-bar 留了 6px 内边距（--w7-w-space），所以按钮组离右边
- * 差着 6px，看起来像浮在标题栏中间。把标题栏右侧内边距让出来、
- * 控件组用等量负边距顶回去，就和真 Win7 一样嵌在右上角。 */
-#hud .title-bar,
-#screens .title-bar {
-  padding-right: 0;
-}
-
-#hud .title-bar-controls,
-#screens .title-bar-controls {
-  margin-right: calc(var(--w7-w-space) * -1);
+/* 标题栏按钮的位置：**贴着上边框，右边仍留一条玻璃边**。
+ * 用 7.css 原生窗口实测（窗口顶 24 → 按钮顶 25.5、窗口右 326 → 按钮右 318）：
+ * 上沿离窗框 1px，右沿离窗框 6px（= --w7-w-space）——不是塞进角落里。
+ * 我们的 HUD 玻璃标题栏为了让文字垂直居中补了 4px 上内边距，按钮组跟着
+ * 下移 4px，看着像浮在标题栏中间；这里只把顶部顶回去，右边保持 6px。
+ */
+#hud .title-bar-controls {
+  align-self: flex-start;
+  margin-top: -4px;
 }
 
 /* ================================================================
