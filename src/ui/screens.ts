@@ -55,7 +55,6 @@ export class Screens {
         <div class="window-body">
           <div class="home-hero">
             <p class="home-title">阿布的渔船</p>
-            <p class="home-sub">一天十五分钟</p>
           </div>
           <div class="home-meta" id="home-meta">现金 ¥0 · 冰舱 0/12</div>
           <div class="home-actions">
