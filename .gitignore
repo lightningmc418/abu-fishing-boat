@@ -7,7 +7,9 @@ dist/
 shots/
 
 # 美术中间件：概念图、生成图、参考图（运行时只用 public/）
-art/
+# 必须写 `/art/`：不锚定根目录会把 src/art/（真正的源码 textures.ts /
+# waterNormals.ts）一起忽略，CI 上 tsc 直接 TS2307 找不到模块
+/art/
 
 # WorkBuddy / 本机工程元数据
 .workbuddy/
