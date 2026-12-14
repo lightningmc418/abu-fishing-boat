@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!-- 贴图检查页：把程序化贴图原样放大平铺出来。
+     贴图在 3D 里出问题（条纹、错位、过曝）时，先在这里确认画布本身对不对 -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>贴图检查</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 10px;
+        background: #22333c;
+        color: #cfe6f0;
+        font: 12px/1.4 Consolas, monospace;
+      }
+      figure {
+        display: inline-block;
+        margin: 0 10px 10px 0;
+        vertical-align: top;
+      }
+      figcaption {
+        padding: 2px 0;
+      }
+      canvas {
+        image-rendering: pixelated;
+        background: #000;
+        border: 1px solid #4a6673;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import {
+        bucketTexture,
+        bucketDecalTexture,
+        crateTexture,
+        crateAlphaTexture,
+        coolerTexture,
+        ropeTexture,
+        netTexture,
+        iceTexture,
+        rodTexture,
+        fishSkin,
+      } from '/src/art/textures.ts';
+
+      const items = [
+        ['bucket 96x48', bucketTexture(), 3],
+        ['bucketDecal', bucketDecalTexture(), 3],
+        ['crate 64', crateTexture('#7fd3e4', 'rgba(30,96,118,0.8)'), 4],
+        ['crateAlpha', crateAlphaTexture(), 4],
+        ['cooler 64', coolerTexture(), 4],
+        ['rope 64x32', ropeTexture(), 4],
+        ['net 32', netTexture(), 6],
+        ['ice 48', iceTexture(), 4],
+        ['rod 32x64', rodTexture(), 3],
+        [
+          'fishSkin 128x80',
+          fishSkin({
+            back: '#5d8fa6',
+            belly: '#e8f6fb',
+            accent: '#2f5568',
+            pattern: 'stripes',
+            seed: 3,
+          }),
+          2,
+        ],
+      ];
+
+      for (const [name, tex, scale] of items) {
+        const fig = document.createElement('figure');
+        const cap = document.createElement('figcaption');
+        cap.textContent = name;
+        const c = document.createElement('canvas');
+        const src = tex.image;
+        c.width = src.width * scale;
+        c.height = src.height * scale;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(src, 0, 0, c.width, c.height);
+        fig.append(cap, c);
+        document.body.append(fig);
+      }
+      document.title = 'tex-ready';
+    </script>
+  </body>
+</html>

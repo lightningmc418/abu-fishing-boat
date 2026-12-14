@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!-- 鱼皮贴图预览：把 8 种鱼按物种表顺序排成一排，正面平光渲染。
+     只用来检查贴图（鳞片、斑纹、背腹渐变、鳍条），不参与游戏 -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>鱼皮预览</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #dff0f8;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script type="module">
+      import * as THREE from 'three';
+      import { createFish } from '/src/fish/fish.ts';
+      import { SPECIES } from '/src/fishing/species.ts';
+
+      const canvas = document.getElementById('c');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(1);
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#dff0f8');
+
+      const W = 1440;
+      const H = 300;
+      renderer.setSize(W, H, false);
+
+      const aspect = W / H;
+      const halfH = 1.0;
+      const cam = new THREE.OrthographicCamera(-halfH * aspect, halfH * aspect, halfH, -halfH, 0.1, 50);
+      cam.position.set(0, 0, 8);
+      cam.lookAt(0, 0, 0);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 1.15));
+      const key = new THREE.DirectionalLight(0xffffff, 2.0);
+      key.position.set(0.6, 1.4, 2);
+      scene.add(key);
+      const fill = new THREE.DirectionalLight(0xbfe4f5, 0.8);
+      fill.position.set(-1, -0.6, 1.2);
+      scene.add(fill);
+
+      const gap = 1.24;
+      const startX = (-(SPECIES.length - 1) * gap) / 2;
+      SPECIES.forEach((sp, i) => {
+        const f = createFish({
+          length: 0.86,
+          girth: 0.3,
+          width: 0.13,
+          color: sp.color,
+          belly: sp.belly,
+          stripe: sp.accent,
+          fin: sp.fin,
+          pattern: sp.pattern,
+          seed: 3 + i * 7,
+        });
+        f.position.x = startX + i * gap;
+        f.rotation.y = 0.12;
+        scene.add(f);
+      });
+
+      renderer.render(scene, cam);
+      document.title = 'fish-ready';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,401 @@
+import type { CatchInfo } from '../fishing/species';
+import type { StoredFish } from '../game/economy';
+import type { FishingSnapshot } from '../fishing/game';
+import { fishFilter, fishImg } from './fishimg';
+import { ageText } from '../game/fishvalue';
+
+/**
+ * HUD：7.css 的 Aero 窗口叠在 canvas 上。
+ *
+ * 三条原则：
+ *   1. 只显示当前状态需要的东西——蓄力条和张力条不同时出现
+ *   2. 张力条的颜色就是玩法信息：绿=可收线，红=快断了
+ *   3. 所有数字每秒改几十次，只在变化时写 DOM，避免每帧重排
+ */
+export interface Hud {
+  setFps: (v: number) => void;
+  update: (s: FishingSnapshot) => void;
+  showCatch: (info: CatchInfo, onClose: () => void) => void;
+  hideCatch: () => void;
+  toast: (msg: string) => void;
+  updateHold: (hold: StoredFish[], capacity: number, money: number) => void;
+  bindSell: (fn: () => void) => void;
+  /** 甲板物件悬停提示：name 传 null 收起 */
+  deckTip: (name: string | null, act?: string, x?: number, y?: number) => void;
+  /** 时间 / 天气 / 等级写进状态栏 */
+  setWorld: (w: { clock: string; weather: string; level: number; phase: string }) => void;
+  /** 当前挂的饵写进状态栏：饵影响等口与抽鱼，玩家必须随时看得到 */
+  setLure: (name: string) => void;
+  /** 冷藏箱特写的说明条（null 收起） */
+  setInspect: (text: string | null) => void;
+  openHelp: () => void;
+}
+
+/**
+ * 触屏设备：所有"左键 / 右键"的文案这里换一套。
+ *
+ * 判断不能只看宽度——横屏手机也是宽的，笔记本窗口缩窄了却是鼠标。
+ * `pointer: coarse` + `hover: none` 才是"手指"的可靠特征；
+ * `?touch=1` 是给无头自检用的开关（无头浏览器报的是 fine）。
+ */
+const isTouch =
+  window.matchMedia('(pointer: coarse)').matches ||
+  window.matchMedia('(hover: none)').matches ||
+  new URLSearchParams(location.search).get('touch') === '1';
+
+export { isTouch };
+
+/** 底部一条：鼠标一套，手指一套 */
+const TIP_MOUSE = ['左键：蓄力 / 抛竿 / 收线', '右键拖动：环视', '点甲板物件：互动'];
+const TIP_TOUCH = ['按住屏幕：蓄力，松手抛竿', '两指拖动：环视', '点甲板物件：互动'];
+
+export function createHud(): Hud {
+  const root = document.getElementById('hud');
+  if (!root) throw new Error('#hud not found');
+  root.classList.toggle('touch', isTouch);
+
+  root.innerHTML = `
+    <div class="window glass active" id="hud-main">
+      <div class="title-bar">
+        <div class="title-bar-text">阿布的渔船</div>
+        <div class="title-bar-controls">
+          <button aria-label="Help" id="help-open">?</button>
+        </div>
+      </div>
+      <div class="window-body">
+        <p id="hud-prompt">按住左键蓄力，松手抛竿</p>
+
+        <div class="hud-row" id="row-power" hidden>
+          <span class="hud-label">蓄力</span>
+          <div role="progressbar" id="bar-power"><div style="width:0%"></div></div>
+        </div>
+
+        <div class="hud-row" id="row-tension" hidden>
+          <span class="hud-label">张力</span>
+          <div role="progressbar" id="bar-tension"><div style="width:34%"></div></div>
+        </div>
+
+        <div class="hud-row" id="row-progress" hidden>
+          <span class="hud-label">收线</span>
+          <div role="progressbar" id="bar-progress"><div style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="status-bar">
+        <p class="status-bar-field" id="hud-lure">亮片</p>
+        <p class="status-bar-field" id="hud-clock">06:30 · 晴</p>
+        <p class="status-bar-field" id="hud-fps">-- fps</p>
+      </div>
+    </div>
+
+    <div class="window glass active" id="hud-catch" hidden>
+      <div class="title-bar">
+        <div class="title-bar-text">上鱼</div>
+        <div class="title-bar-controls">
+          <button aria-label="Close" id="catch-close"></button>
+        </div>
+      </div>
+      <div class="window-body">
+        <div class="catch-head">
+          <div class="catch-chip" id="catch-chip"></div>
+          <div>
+            <p class="catch-name" id="catch-name">—</p>
+            <p class="catch-sub" id="catch-sub">—</p>
+          </div>
+        </div>
+        <fieldset class="catch-traits">
+          <legend>食材属性</legend>
+          <ul id="catch-traits"></ul>
+        </fieldset>
+        <div class="catch-foot">
+          <span class="catch-price" id="catch-price">¥ 0</span>
+          <button id="catch-ok">收进冰舱</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="window glass active" id="hud-hold">
+      <div class="title-bar">
+        <div class="title-bar-text">冰舱 <span id="hold-count">0/12</span></div>
+      </div>
+      <div class="window-body">
+        <div class="hold-money">
+          <span class="hold-money-label">现金</span>
+          <span id="hold-money">¥ 0</span>
+        </div>
+        <ul class="hold-list" id="hold-list"></ul>
+        <button id="hold-sell">回港</button>
+      </div>
+      <div class="status-bar">
+        <p class="status-bar-field" id="hold-stat">空舱</p>
+      </div>
+    </div>
+
+    <div id="hud-toast"></div>
+
+    <!-- 冷藏箱特写的说明条：一条压在海面下缘的窄玻璃 -->
+    <div id="inspect-tip" hidden></div>
+
+    <!-- 甲板物件的悬停提示：跟着指针走，不接事件 -->
+    <div id="deck-tip"><b id="deck-tip-name"></b><span id="deck-tip-act"></span></div>
+
+    <!-- 操作说明：塞进一个真正的 Aero 窗口，比一行 toc 更像"软件" -->
+    <div class="window glass active" id="hud-help" hidden>
+      <div class="title-bar">
+        <div class="title-bar-text">操作与甲板</div>
+        <div class="title-bar-controls">
+          <button aria-label="Close" id="help-close"></button>
+        </div>
+      </div>
+      <div class="window-body">
+        <ul class="help-list">
+          ${
+            isTouch
+              ? '<li><b>按住屏幕</b>：蓄力 → 松手抛竿；咬钩时点一下抬竿；搏斗时按住收线</li>' +
+                '<li><b>两指拖动</b>：环视；右上角 <b>?</b> 随时再打开这张说明</li>'
+              : '<li><b>左键</b>：蓄力 → 松手抛竿；咬钩时点一下抬竿；搏斗时按住收线</li>' +
+                '<li><b>右键拖动</b>：环视，<b>A / D</b> 也能转，<b>M</b> 静音，<b>Esc</b> 退出特写</li>'
+          }
+          <li><b>点甲板上的东西</b>：换饵、开冷藏箱看渔获、打水冲甲板……</li>
+          <li><b>饵盒</b>：海上点它只在<b>已装备的 4 只饵</b>之间轮换；换哪 4 只，要回港在商店的饵盒页配</li>
+          <li><b>回港</b>：卸货换钱，在商店买鱼饵、扩饵盒；<b>仓库</b>里能看钓过的每条鱼</li>
+          <li><b>仓库与标本</b>：点一条鱼看体重/体长/鱼龄/规格，能花钱做成标本，标本摆在展示栏，可拖动换位</li>
+          <li><b>时间与天气</b>：一天 15 分钟，黄昏和雨天的鱼口、鱼价都不一样</li>
+        </ul>
+      </div>
+      <div class="status-bar">
+        <p class="status-bar-field">一天 15 分钟 · 出海带 4 只饵</p>
+      </div>
+    </div>
+
+    <!-- 底部提示：用 7.css 的 .status-bar（和每个窗口最下面那条是同一种灰色分段），
+         不再自定义玻璃胶囊——"第二个视觉体系"看着像贴上去的 -->
+    <div id="hud-tip" class="status-bar"></div>
+  `;
+
+  const $ = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
+
+  // 提示条：一段一个 field（7.css 的分段竖线），触屏换一套动词
+  const tipEl = $('#hud-tip');
+  tipEl.innerHTML = (isTouch ? TIP_TOUCH : TIP_MOUSE)
+    .map((t) => `<p class="status-bar-field">${t}</p>`)
+    .join('');
+
+  const promptEl = $('#hud-prompt');
+  if (isTouch) promptEl.textContent = '按住蓄力，松手抛竿';
+  const rowPower = $('#row-power');
+  const rowTension = $('#row-tension');
+  const rowProgress = $('#row-progress');
+  const barPower = $('#bar-power');
+  const barTension = $('#bar-tension');
+  const barProgress = $('#bar-progress');
+  const powerFill = barPower.firstElementChild as HTMLElement;
+  const tensionFill = barTension.firstElementChild as HTMLElement;
+  const progressFill = barProgress.firstElementChild as HTMLElement;
+  const fpsEl = $('#hud-fps');
+
+  const catchWin = $('#hud-catch');
+  const catchChip = $('#catch-chip');
+  const catchName = $('#catch-name');
+  const catchSub = $('#catch-sub');
+  const catchTraits = $('#catch-traits');
+  const catchPrice = $('#catch-price');
+  const catchOk = $('#catch-ok') as HTMLButtonElement;
+  const catchClose = $('#catch-close') as HTMLButtonElement;
+
+  const holdCount = $('#hold-count');
+  const holdMoney = $('#hold-money');
+  const holdStat = $('#hold-stat');
+  const holdList = $('#hold-list');
+  const holdSell = $('#hold-sell') as HTMLButtonElement;
+  const inspectTip = $('#inspect-tip');
+
+  const toastEl = $('#hud-toast');
+  const deckTipEl = $('#deck-tip');
+  const deckTipName = $('#deck-tip-name');
+  const deckTipAct = $('#deck-tip-act');
+  const clockEl = $('#hud-clock');
+  const lureEl = $('#hud-lure');
+  const helpWin = $('#hud-help');
+  const helpOpen = $('#help-open') as HTMLButtonElement;
+  const helpClose = $('#help-close') as HTMLButtonElement;
+  helpOpen.addEventListener('click', () => {
+    helpWin.hidden = !helpWin.hidden;
+  });
+  helpClose.addEventListener('click', () => {
+    helpWin.hidden = true;
+  });
+  // Esc 关说明窗：这是网页里最自然的"退出"，否则只能再去点那个小叉
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !helpWin.hidden) helpWin.hidden = true;
+  });
+
+  let toastTimer = 0;
+  let lastPrompt = '';
+  let lastPhase = '';
+
+  let sellCb: (() => void) | null = null;
+  holdSell.addEventListener('click', () => sellCb?.());
+
+  let holdSig = '';
+  let onCloseCb: (() => void) | null = null;
+  const close = () => {
+    catchWin.hidden = true;
+    onCloseCb?.();
+    onCloseCb = null;
+  };
+  catchOk.addEventListener('click', close);
+  catchClose.addEventListener('click', close);
+
+  return {
+    setFps(v: number) {
+      fpsEl.textContent = `${Math.round(v)} fps`;
+    },
+    update(s: FishingSnapshot) {
+      // 手机上"左键"是不存在的：同一句提示换成"按住屏幕"
+      const text = isTouch ? s.prompt.replace('按住左键', '按住屏幕') : s.prompt;
+      if (text !== lastPrompt) {
+        promptEl.textContent = text;
+        lastPrompt = text;
+      }
+      if (s.phase !== lastPhase) {
+        lastPhase = s.phase;
+        rowPower.hidden = !(s.phase === 'charging' || s.phase === 'casting');
+        rowTension.hidden = s.phase !== 'fight';
+        rowProgress.hidden = s.phase !== 'fight';
+      }
+
+      if (!rowPower.hidden) powerFill.style.width = `${Math.round(s.power * 100)}%`;
+
+      if (s.phase === 'fight') {
+        tensionFill.style.width = `${Math.round(s.tension * 100)}%`;
+        progressFill.style.width = `${Math.round(s.progress * 100)}%`;
+        // 直接写 fill 的背景色：7.css 的 fill 上叠了多层渐变，
+        // 只改 CSS 变量时颜色会被渐变盖住。
+        // 三个颜色全部取自 7.css 自己的调色板，和进度条的绿保持一致：
+        //   绿 #0bd82c = 可收线 / 红 #ef0000 = 断线临界 / 黄 #e6df1b = 张力过低空转
+        const color = s.danger ? '#ef0000' : s.inBand ? '#0bd82c' : '#e6df1b';
+        tensionFill.style.backgroundColor = color;
+      }
+    },
+
+    showCatch(info: CatchInfo, onClose: () => void) {
+      // 卡片图标：生成图抠出的鱼侧影（public/fish/{id}.png）。
+      // 之前是 canvas 画的鱼形色块，形状和鳞片都是算出来的，
+      // 和甲板上那条 3D 鱼、和真实的鱼种都对不上；换成生成图之后，
+      // 玩家看到的就是"这条鱼长什么样"。
+      // 1248 种鱼不可能各有一张图：底图 × 6 套花纹变体 × 该种的偏色。
+      // 走 fishimg 统一入口，和冰舱/仓库/行情用的是同一张图
+      const sp = info.species;
+      catchChip.style.backgroundImage = `url(${fishImg({ base: sp.art, hue: sp.hue })})`;
+      catchChip.style.backgroundSize = 'contain';
+      catchChip.style.backgroundRepeat = 'no-repeat';
+      catchChip.style.backgroundPosition = 'center';
+      catchChip.style.filter = fishFilter({ base: sp.art, hue: sp.hue, sat: sp.sat, bri: sp.bri });
+      catchName.textContent = `${sp.name}（${sp.alias}）`;
+      catchSub.textContent = `${sp.rarity} · ${info.mass.toFixed(2)} kg · ${sp.pricePerKg} 元/kg`;
+      // 属性：规格三项（体长/鱼龄/等级）放在最前——它们是这条鱼**这条**的属性，
+      // 后面的才是鱼种的口味标签
+      catchTraits.innerHTML = [
+        `<li><b>体长</b> ${info.lenCm.toFixed(0)} cm</li>`,
+        `<li><b>鱼龄</b> ${ageText(info.ageY)}</li>`,
+        `<li><b>规格</b> ${info.grade}</li>`,
+        ...sp.traits.map((t) => `<li>${t}</li>`),
+      ].join('');
+      catchPrice.textContent = `¥ ${info.value.toLocaleString('zh-CN')}`;
+      catchWin.hidden = false;
+      onCloseCb = onClose;
+    },
+
+    hideCatch() {
+      catchWin.hidden = true;
+      onCloseCb = null;
+    },
+
+    updateHold(hold, capacity, money) {
+      holdMoney.textContent = `¥ ${money.toLocaleString('zh-CN')}`;
+      holdCount.textContent = `${hold.length}/${capacity}`;
+      holdCount.classList.toggle('full', hold.length >= capacity);
+      // 空舱也要能进港：商店里的升级不看鱼舱满不满
+      holdSell.disabled = false;
+      // 状态栏放"均价"：卸货前最想知道的就是这批鱼值不值，
+      // 总价在按钮上、均价在状态栏，两个数一起才够判断
+      if (hold.length) {
+        const mass = hold.reduce((n, f) => n + f.mass, 0);
+        const value = hold.reduce((n, f) => n + f.value, 0);
+        holdStat.textContent = `均价 ¥ ${Math.round(value / Math.max(0.01, mass))}/kg`;
+      } else {
+        holdStat.textContent = '空舱';
+      }
+      holdSell.textContent = hold.length ? `回港 · 卸货 / 商店` : '回港 · 商店';
+
+      // 列表只在内容变化时重建：这段 DOM 每帧重排会拖慢主循环
+      const sig = hold.map((f) => `${f.id}${f.mass.toFixed(2)}`).join('|');
+      if (sig === holdSig) return;
+      holdSig = sig;
+
+      if (!hold.length) {
+        holdList.innerHTML = '<li class="hold-empty">空舱，去钓一条</li>';
+        return;
+      }
+      holdList.innerHTML = hold
+        .map(
+          (f) => `<li class="hold-item">
+            <span class="hold-chip" style="background-image:url(${fishImg(f)});filter:${fishFilter(f)}"></span>
+            <span class="hold-name">${f.name}</span>
+            <span class="hold-mass">${f.mass.toFixed(2)}kg</span>
+            <span class="hold-val">¥${f.value}</span>
+          </li>`,
+        )
+        .join('');
+    },
+
+    bindSell(fn: () => void) {
+      sellCb = fn;
+    },
+
+    toast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 1900);
+    },
+
+    deckTip(name, act = '', x = 0, y = 0) {
+      if (!name) {
+        deckTipEl.classList.remove('show');
+        return;
+      }
+      deckTipName.textContent = name;
+      deckTipAct.textContent = act;
+      // 贴边时翻到指针左侧，免得提示被窗口边缘裁掉
+      const w = 176;
+      const left = x + 16 + w > window.innerWidth ? x - 16 - w : x + 16;
+      deckTipEl.style.transform = `translate(${Math.round(left)}px, ${Math.round(y - 34)}px)`;
+      deckTipEl.classList.add('show');
+    },
+
+    setWorld(w) {
+      const text = `${w.clock} · ${w.weather} · Lv.${w.level}`;
+      if (clockEl.textContent !== text) clockEl.textContent = text;
+      clockEl.classList.toggle('night', w.phase === 'night');
+    },
+
+    setLure(name: string) {
+      lureEl.textContent = name;
+    },
+
+    setInspect(text: string | null) {
+      root.classList.toggle('inspect', text !== null);
+      if (text === null) {
+        inspectTip.hidden = true;
+        return;
+      }
+      inspectTip.textContent = text;
+      inspectTip.hidden = false;
+    },
+
+    openHelp() {
+      helpWin.hidden = false;
+    },
+  };
+}

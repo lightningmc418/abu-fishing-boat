@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>竖屏适配自检</title>
+    <style>
+      html, body { margin: 0; background: #0d1a24; color: #dfeaf2; font: 12px/1.5 ui-monospace, monospace; }
+      iframe { display: block; width: 390px; height: 844px; border: 0; }
+      pre { margin: 4px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <iframe id="f" src="/?demo=0&uidebug=1"></iframe>
+    <pre id="out">waiting…</pre>
+    <script>
+      // 无头浏览器的窗口最小宽度约 492px，量不到 390 的竖屏。
+      // 用 iframe 造一个真正的 390×844 视口，再把里面的 #ui-dbg 抄出来。
+      const f = document.getElementById('f');
+      const q = new URLSearchParams(location.search);
+      if (q.get('src')) f.src = q.get('src');
+      setTimeout(() => {
+        const d = f.contentDocument;
+        const el = d && d.getElementById('ui-dbg');
+        document.getElementById('out').textContent = el ? el.textContent : 'no ui-dbg (app not loaded)';
+      }, 4500);
+    </script>
+  </body>
+</html>

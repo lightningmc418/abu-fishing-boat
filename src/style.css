@@ -1,0 +1,2084 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #eefafd;
+  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* 低分辨率上采样时保持硬像素质感，不要浏览器再插值一次 */
+  image-rendering: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+#game:active {
+  cursor: grabbing;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* HUD 面板默认不接鼠标：点在面板上也应该能抛竿。
+   只有真正需要点击的钓获卡片才接收事件 */
+#hud .window {
+  pointer-events: none;
+}
+
+.window#hud-catch {
+  pointer-events: auto;
+}
+
+/* ================================================================
+ * HUD —— 7.css Aero 玻璃
+ *
+ * 三件事决定"像不像 Win7 Aero"，缺一件就会退化成一张白色贴纸：
+ *
+ *   1. **透**：7.css 的窗口底色是 --w7-w-bg（默认 #4580c4，完全不透明），
+ *      它不透明，.glass:after 里那个 backdrop-filter 就永远没有效果。
+ *      这里换成带 alpha 的浅青，并且**不再给 .window 加任何背景**——
+ *      之前那层 rgba(236,243,248,.9) 正是"没有原版通透"的根源。
+ *   2. **糊**：毛玻璃必须真的把背后的画面糊掉。4px 在明亮的海天前几乎看不出来，
+ *      提到 11px 再补一点饱和度和亮度，才有 Aero 那种"背后有东西在动"的质感。
+ *   3. **不能有 filter 祖先**：backdrop-filter 的采样根是最近的带 filter 的祖先。
+ *      之前每个面板都挂 filter: drop-shadow() 来做投影，结果模糊层只能采到
+ *      面板自己，等于什么都没采到。投影一律改用 box-shadow。
+ * ================================================================ */
+
+#hud {
+  /* 玻璃底色：偏青的白，alpha 就是通透度。
+     太淡（接近纯白）在亮海天前会读成"白纸"，必须带一点蓝，
+     玻璃才会浮在背景之上而不是和背景融成一片 */
+  --w7-w-bg: rgba(163, 205, 231, 0.44);
+  /* Aero 玻璃的"厚度"全靠这条横向渐变：左边亮、中间透、右边回亮 */
+  --w7-w-grad: linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.66),
+      rgba(206, 234, 248, 0.08) 38%,
+      rgba(148, 198, 226, 0.24) 70%,
+      rgba(255, 255, 255, 0.46)
+    ),
+    var(--w7-w-bg);
+  /* 边框与分隔线：深青而不是纯黑，否则在亮画面里像一圈钢丝；
+     但也不能太淡，太淡窗口就没有轮廓，会"飘"在画面上 */
+  --w7-w-bd: rgba(20, 66, 94, 0.48);
+}
+
+/* 真·毛玻璃 */
+#hud .window.glass:after {
+  -webkit-backdrop-filter: blur(11px) saturate(1.8) brightness(1.04);
+  backdrop-filter: blur(11px) saturate(1.8) brightness(1.04);
+}
+
+/* 玻璃渐变别压太实，否则通透感又被盖回去 */
+#hud .window.glass:before {
+  opacity: 0.88;
+}
+
+/* 标题栏：Aero 最标志性的一条反光带。
+   上半亮、中线以下压一道冷色、底部再回亮，21px 高也能读出玻璃厚度。
+   7.css 自带的 --w7-w-glass 是一层 100vw 的固定光斑，叠在这条渐变下面，
+   于是每块玻璃的反光位置都不一样——这正是真实玻璃的样子 */
+#hud .window.glass > .title-bar {
+  background-image: linear-gradient(
+      rgba(255, 255, 255, 0.58),
+      rgba(255, 255, 255, 0.06) 44%,
+      rgba(78, 146, 188, 0.38) 52%,
+      rgba(255, 255, 255, 0.26)
+    ),
+    var(--w7-w-glass);
+  /* 7.css 默认 padding-top:0，标题文字靠自己的 padding 顶起来，
+     加了上下渐变之后会明显偏上，这里改回垂直居中 */
+  padding: 4px 6px 4px;
+}
+
+#hud .title-bar-text {
+  padding-top: 0;
+  line-height: 15px;
+}
+
+/* 投影只能用 box-shadow —— filter 会切断 backdrop-filter 的采样链路 */
+#hud .window {
+  box-shadow:
+    0 10px 26px -10px rgba(8, 44, 66, 0.44),
+    0 2px 6px -2px rgba(8, 44, 66, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+/* 内容区：半透明白。
+   通透感主要交给标题栏和 6px 玻璃边框，正文留一点透明就够——
+   再透下去，海面的青色会透到字下面，小字（11px）直接读不清 */
+#hud .window-body {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+#hud .status-bar {
+  background: rgba(240, 250, 255, 0.55);
+}
+
+#hud-main {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  width: 268px;
+}
+
+/* 7.css 的 window-body 不带内边距（示例里靠 <p> 的默认 margin 撑开），
+   这里的文字统一 margin:0，所以必须自己补，否则贴到边框上 */
+#hud-main .window-body {
+  padding: 6px 8px 7px;
+}
+
+#hud-prompt {
+  margin: 0 0 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #16232b;
+  line-height: 1.35;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.hud-row[hidden] {
+  display: none;
+}
+
+.hud-label {
+  flex: 0 0 28px;
+  font-size: 11px;
+  color: #465a63;
+}
+
+.hud-row [role="progressbar"] {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+/* 张力条颜色由 JS 直接写 fill 的 background-color：
+   绿=可收线，红=快断线，黄=张力过低空转 */
+#bar-tension > div {
+  transition: width 70ms linear;
+}
+
+#bar-progress > div {
+  transition: width 90ms linear;
+}
+
+/* 7.css 的 button:focus 带一条无限脉冲的青色内发光。
+   在网页里这是"键盘焦点提示"，在游戏 HUD 里就是"按钮一直在闪"——
+   点过一次「回港卸货」之后它会永远脉冲下去。
+   焦点态保留边框（可访问性），只把动画关掉 */
+#hud button:focus,
+#hud button:focus-visible {
+  animation: none;
+}
+
+/* ---------------- 底部操作提示 ----------------
+ * 用 7.css 自己的 .status-bar 打底：和每个窗口最下面那条状态栏同一种
+ * 灰色分段（内凹 1px 边、字段之间的竖线），只是换成半透明、压在海上。
+ * 之前自定义的玻璃胶囊在整套 Aero 里属于"第二个视觉体系"，
+ * 而且圆角和旁边的窗口对不上，看着像贴上去的一张纸。
+ */
+#hud-tip.status-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  border: 1px solid rgba(104, 148, 168, 0.62);
+  border-radius: 3px;
+  background: rgba(244, 250, 254, 0.74);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 6px 16px -8px rgba(8, 44, 66, 0.5);
+  -webkit-backdrop-filter: blur(8px) saturate(1.5);
+  backdrop-filter: blur(8px) saturate(1.5);
+  pointer-events: none;
+}
+
+#hud-tip .status-bar-field {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 2px 8px;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #1d3844;
+  border-right: 1px solid rgba(126, 162, 180, 0.55);
+}
+
+#hud-tip .status-bar-field:last-child {
+  border-right: 0;
+}
+
+/* 触屏那套文案更短，字可以实一点（手机上这条压在波浪上，太淡会看不清） */
+#hud.touch #hud-tip .status-bar-field {
+  color: #14313d;
+}
+
+/* ---------------- 甲板物件悬停提示 ----------------
+ * 做成一张小玻璃片，跟着指针走。不用 tooltip 库：
+ * 它每帧都要重排一次定位，库的 DOM 结构反而更容易抖。
+ */
+#deck-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px 4px;
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: #14313d;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  background: linear-gradient(rgba(255, 255, 255, 0.86), rgba(222, 240, 250, 0.74));
+  box-shadow:
+    0 6px 14px -6px rgba(8, 44, 66, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(8px) saturate(1.6);
+  backdrop-filter: blur(8px) saturate(1.6);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 110ms ease;
+  will-change: transform;
+}
+
+#deck-tip.show {
+  opacity: 1;
+}
+
+#deck-tip-name {
+  font-weight: 700;
+}
+
+#deck-tip-act {
+  color: #3f6272;
+}
+
+/* ---------------- 操作说明 ---------------- */
+
+#hud-help {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -54%);
+  width: 318px;
+}
+
+#hud-help[hidden] {
+  display: none;
+}
+
+.window#hud-help {
+  pointer-events: auto;
+}
+
+#hud-help .window-body {
+  padding: 8px 10px 9px;
+  background: rgba(251, 253, 255, 0.95);
+}
+
+.help-list {
+  margin: 0;
+  padding-left: 15px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #22343c;
+}
+
+.help-list li {
+  margin-bottom: 2px;
+}
+
+.help-list b {
+  color: #14313d;
+}
+
+/* 标题栏里的问号：HUD 面板默认 pointer-events:none，只有这类控件接事件 */
+#hud-main .title-bar-controls button {
+  pointer-events: auto;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 12px;
+}
+
+#hud-anchor.anchored {
+  color: #1c6f8e;
+  font-weight: 700;
+}
+
+/* ---------------- 钓获卡片 ---------------- */
+
+#hud-catch {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -54%);
+  width: 300px;
+  /* 卡片压在画面正中，投影要比侧栏重，才"浮"得起来 */
+  box-shadow:
+    0 24px 48px -18px rgba(6, 38, 58, 0.55),
+    0 4px 10px -4px rgba(6, 38, 58, 0.24),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+#hud-catch[hidden] {
+  display: none;
+}
+
+#hud-catch .window-body {
+  padding: 9px 10px 10px;
+  /* 卡片是"正在展示的东西"，正文不能再透出鱼竿和甲板，
+     但留 3% 的透明让玻璃框和正文不是两张纸 */
+  background: rgba(251, 253, 255, 0.97);
+}
+
+.catch-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+
+/* 鱼图是透明 PNG，本身有深色描边不需要额外描边；
+   这里给一块极淡的底，让银鲳这种接近白色的鱼在卡片白底上还能看出轮廓 */
+.catch-chip {
+  position: relative;
+  flex: 0 0 86px;
+  height: 56px;
+  border-radius: 6px;
+  background-color: rgba(198, 226, 240, 0.34);
+  box-shadow: inset 0 0 0 1px rgba(60, 100, 120, 0.22);
+}
+
+.catch-name {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #14313d;
+}
+
+.catch-sub {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #4b7080;
+}
+
+/* 属性标签：fieldset 的边框交给 7.css，这里只排标签 */
+.catch-traits {
+  margin: 0;
+}
+
+.catch-traits ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catch-traits li {
+  padding: 1px 7px;
+  font-size: 10.5px;
+  color: #24505f;
+  background: linear-gradient(rgba(232, 244, 250, 0.95), rgba(206, 232, 242, 0.95));
+  border: 1px solid rgba(160, 200, 216, 0.85);
+  border-radius: 8px;
+}
+
+.catch-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+}
+
+.catch-price {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1d6b2c;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 提示浮字 ---------------- */
+
+#hud-toast {
+  position: absolute;
+  left: 50%;
+  /* 放到操作提示正上方：原来在 60% 高度，正好压住甲板中央，
+     开冷藏箱/换饵时那行字和物件的动作互相挡 */
+  bottom: 48px;
+  transform: translate(-50%, 0);
+  padding: 5px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #123642;
+  background: rgba(250, 253, 255, 0.92);
+  border: 1px solid rgba(90, 130, 148, 0.55);
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgba(10, 52, 72, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+#hud-toast.show {
+  opacity: 1;
+  transform: translate(-50%, -5px);
+}
+
+/* ---------------- 冰舱 / 收入 ---------------- */
+
+#hud-hold {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  /* 196px 时鱼名只剩 45px，四个字的"黑斑石斑"就开始省略号；
+     加宽 18px 全部让给名字列（体重/金额列不动），桌面上绰绰有余 */
+  width: 214px;
+}
+
+.window#hud-hold {
+  pointer-events: auto;
+}
+
+#hud-hold .window-body {
+  padding: 6px 8px 7px;
+}
+
+.hold-money {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(150, 180, 195, 0.45);
+}
+
+.hold-money-label {
+  font-size: 11px;
+  color: #465a63;
+}
+
+#hold-money {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1d6b2c;
+  font-variant-numeric: tabular-nums;
+}
+
+#hold-count {
+  font-weight: 700;
+}
+
+#hold-count.full {
+  color: #c42b1c;
+}
+
+.hold-list {
+  /* 5 行放满、第 6 行起滚动。补了状态栏之后窗口变高，
+     108px 会把第 5 行挤到可视区外——列表区必须跟着一起长。
+     132px 能露出 6.6 行，最下面那行被切成一半，像画坏了；
+     改成 6 行整（行高 20px），切割线落在行缝上 */
+  max-height: 120px;
+  margin: 0 0 6px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.hold-empty {
+  padding: 3px 2px;
+  font-size: 11px;
+  color: #6b7f88;
+}
+
+.hold-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  font-size: 11px;
+  color: #22343c;
+}
+
+.hold-chip {
+  /* 14×9 的色块太小，放不下一条鱼；改成 26×13 的**侧视图抠图**，
+     一眼能认出冰舱里是哪一种。底色留着，贴图加载慢时也不空 */
+  flex: 0 0 26px;
+  height: 13px;
+  border-radius: 3px;
+  background-color: rgba(150, 190, 205, 0.25);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.hold-name {
+  /* flex-basis 必须给 0 并把 min-width 放开，
+     否则长鱼名（黄鳍金枪鱼）会把这一格挤到不足一个汉字宽，
+     文字被压缩/裁切成一团 */
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hold-mass {
+  flex: 0 0 46px;
+  text-align: right;
+}
+
+.hold-mass {
+  color: #5d7480;
+  font-variant-numeric: tabular-nums;
+}
+
+.hold-val {
+  flex: 0 0 46px;
+  text-align: right;
+  color: #1d6b2c;
+  font-variant-numeric: tabular-nums;
+}
+
+#hold-sell {
+  width: 100%;
+  min-width: 0;
+}
+
+/* 主页/回港打开时，HUD 自己的面板先退场：
+   它们被模糊压在后面，只会在四角留下几块看不懂的白影 */
+#hud.modal #hud-main,
+#hud.modal #hud-hold,
+#hud.modal #hud-tip,
+#hud.modal #hud-toast,
+#hud.modal #deck-tip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 镁光灯式的高光只在 canvas 上，主页里不要挡住按钮 */
+#hud.modal #hud-catch {
+  pointer-events: none;
+}
+
+/* ================================================================
+ * 主页 / 回港 / 冷藏箱特写
+ * ================================================================ */
+
+/* 整屏遮罩：轻微压暗 + 2.5px 模糊，让场景"退到后面"。
+   不用纯黑：这游戏的高调画面一压黑就变成另一个游戏 */
+#screens {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: auto;
+  pointer-events: auto;
+  background: radial-gradient(120% 90% at 50% 28%, rgba(10, 40, 60, 0.1), rgba(8, 32, 48, 0.34));
+  -webkit-backdrop-filter: blur(2.5px) saturate(1.04);
+  backdrop-filter: blur(2.5px) saturate(1.04);
+}
+
+#screens[hidden] {
+  display: none;
+}
+
+/* HUD 里的窗口默认不接鼠标，这两个要接 */
+#screens .window {
+  pointer-events: auto;
+}
+
+.screen-win {
+  position: relative;
+  width: min(448px, 92vw);
+  margin: auto;
+}
+
+.screen-port {
+  width: min(820px, 95vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen-port .window-body {
+  overflow-y: auto;
+}
+
+.port-grid {
+  align-items: start;
+}
+
+/* ---------------- 主页 ---------------- */
+
+#home-win .window-body {
+  padding: 14px 16px 12px;
+  background: rgba(252, 254, 255, 0.9);
+}
+
+.home-hero {
+  padding: 6px 0 10px;
+  text-align: center;
+}
+
+.home-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #123a52;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 10px rgba(60, 140, 190, 0.35);
+}
+
+.home-sub {
+  margin: 5px 0 0;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #3f6478;
+}
+
+.home-meta {
+  margin: 0 auto 12px;
+  padding: 5px 0;
+  max-width: 280px;
+  font-size: 11.5px;
+  color: #1d4152;
+  text-align: center;
+  border-top: 1px solid rgba(150, 185, 200, 0.5);
+  border-bottom: 1px solid rgba(150, 185, 200, 0.5);
+  background: linear-gradient(rgba(232, 245, 252, 0.7), rgba(214, 236, 248, 0.5));
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: center;
+}
+
+.home-actions button {
+  min-width: 58px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+
+.home-foot {
+  margin: 11px 0 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #4a6878;
+  text-align: center;
+}
+
+/* ---------------- 回港 ---------------- */
+
+#port-win .window-body {
+  padding: 9px 10px 10px;
+  background: rgba(251, 253, 255, 0.95);
+}
+
+.port-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .port-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.port-col h4 {
+  margin: 0 0 5px;
+  font-size: 12px;
+  color: #123a52;
+}
+
+.port-dim {
+  font-weight: 400;
+  color: #4c6b7a;
+}
+
+.port-hold {
+  max-height: 148px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid rgba(150, 185, 200, 0.55);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.port-fish {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  font-size: 11px;
+  color: #22343c;
+  border-bottom: 1px solid rgba(180, 208, 220, 0.5);
+}
+
+.port-dot {
+  /* 14×9 的色块太小，放不下一条鱼；改成 26×13 的**侧视图抠图**，
+     一眼能认出冰舱里是哪一种。底色留着，贴图加载慢时也不空 */
+  flex: 0 0 26px;
+  height: 13px;
+  border-radius: 3px;
+  background-color: rgba(150, 190, 205, 0.25);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.port-fname {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.port-fmass {
+  flex: 0 0 48px;
+  text-align: right;
+  color: #5d7480;
+  font-variant-numeric: tabular-nums;
+}
+
+.port-fval {
+  flex: 0 0 50px;
+  text-align: right;
+  color: #1d6b2c;
+  font-variant-numeric: tabular-nums;
+}
+
+.port-empty {
+  padding: 10px 8px;
+  font-size: 11px;
+  color: #6b7f88;
+}
+
+.port-sum {
+  margin: 6px 0;
+  font-size: 11.5px;
+  color: #1d4152;
+  text-align: right;
+}
+
+.port-wide {
+  width: 100%;
+  min-width: 0;
+}
+
+.port-shop {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 7px;
+  border-bottom: 1px solid rgba(180, 208, 220, 0.55);
+}
+
+.shop-row:first-child {
+  border-top: 1px solid rgba(180, 208, 220, 0.55);
+}
+
+.shop-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.shop-name {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #14313d;
+}
+
+.shop-lv {
+  margin-left: 6px;
+  font-weight: 400;
+  font-size: 10px;
+  color: #58808f;
+}
+
+.shop-desc {
+  margin: 1px 0 0;
+  font-size: 10.5px;
+  color: #3f6272;
+}
+
+.shop-effect {
+  margin: 2px 0 0;
+  font-size: 10px;
+  color: #1c6f8e;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-buy {
+  flex: 0 0 84px;
+  min-width: 0;
+}
+
+.port-note {
+  margin: 6px 2px 0;
+  font-size: 10px;
+  color: #5d7480;
+}
+
+/* 状态栏里的按钮（成就 / 收工 / 出港 / 关闭 / 合上仓库）统一成一块。
+ * 7.css 的 button 默认 min-width:75px、min-height:23px——塞进 23px 高的
+ * 状态栏里会顶出上下沿，而且"成就"两个字也占 75px，比"收工/出港"宽一截。
+ * 这里统一：宽度由字撑开，高度压到 22px（触屏仍够点），最后一个靠右。 */
+.screen-win .status-bar button {
+  align-self: center;
+  min-width: 0;
+  min-height: 22px;
+  margin: 1px 2px;
+  padding: 1px 10px;
+}
+
+.screen-win .status-bar button:last-child {
+  margin-right: 3px;
+}
+
+#port-home {
+  margin-left: auto;
+}
+
+/* ---------------- 冷藏箱特写说明条 ---------------- */
+
+#inspect-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 46px;
+  transform: translateX(-50%);
+  max-width: 92vw;
+  padding: 4px 14px;
+  overflow: hidden;
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #123642;
+  background: rgba(250, 253, 255, 0.9);
+  border: 1px solid rgba(90, 130, 148, 0.5);
+  border-radius: 12px;
+  box-shadow:
+    0 4px 12px rgba(10, 52, 72, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+}
+
+#inspect-tip[hidden] {
+  display: none;
+}
+
+/* 特写时底部操作条会重复，先淡出 */
+#hud.inspect #hud-tip {
+  opacity: 0;
+}
+
+/* 特写时右上留冰舱清单（它正好对应箱里的鱼），顶部状态窗让位 */
+#hud.inspect #hud-main {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#hud.inspect #hud-toast,
+#hud.inspect #deck-tip {
+  opacity: 0;
+}
+
+/* 说明窗要能盖在主页/回港之上：主页的"操作说明"按钮就是打开它 */
+#hud-help {
+  z-index: 6;
+}
+
+.port-sub-h {
+  margin: 10px 0 3px;
+  font-size: 11px;
+  color: #123a52;
+}
+
+.port-market {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 10.5px;
+  color: #2a4a58;
+}
+
+.port-market li {
+  display: flex;
+  justify-content: space-between;
+  padding: 1px 2px;
+}
+
+.port-market b {
+  color: #1d6b2c;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================================================================
+ * 时间 / 等级 / 饵盒 / 成就（v3）
+ * ================================================================ */
+
+#hud-clock.night {
+  color: #b9d4f2;
+  background: rgba(20, 40, 70, 0.55);
+}
+
+.port-market li {
+  align-items: center;
+  gap: 6px;
+}
+
+.mkt-thumb {
+  flex: 0 0 28px;
+  height: 13px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.mkt-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.level-box {
+  padding: 6px 8px 7px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(140, 185, 205, 0.65);
+  border-radius: 3px;
+  background: linear-gradient(rgba(240, 250, 255, 0.9), rgba(222, 240, 250, 0.75));
+}
+
+.level-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #123a52;
+}
+
+.level-head b {
+  font-weight: 700;
+}
+
+.level-bar {
+  height: 8px;
+  margin: 5px 0 4px;
+  border: 1px solid rgba(110, 155, 175, 0.7);
+  background: rgba(255, 255, 255, 0.8);
+  overflow: hidden;
+}
+
+.level-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#7fe0ff, #1c9ad6);
+  transition: width 0.25s;
+}
+
+.level-note {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.45;
+  color: #4c6b7a;
+}
+
+.shop-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+
+.shop-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 11.5px;
+  padding: 3px 0;
+}
+
+.shop-tabs button.on {
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(28, 154, 214, 0.8);
+  background: linear-gradient(rgba(255, 255, 255, 0.95), rgba(206, 236, 250, 0.9));
+}
+
+.shop-pane {
+  max-height: 252px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.shop-line {
+  margin: 4px 0 3px;
+  font-size: 11px;
+  color: #123a52;
+}
+
+.shop-note {
+  margin: 4px 0 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #557281;
+}
+
+.lure-shop,
+.slot-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lure-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 5px;
+  border-bottom: 1px solid rgba(180, 208, 220, 0.5);
+}
+
+.lure-chip {
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(40, 70, 85, 0.35), 0 0 6px rgba(255, 255, 255, 0.6);
+}
+
+.lure-info {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.lure-name {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #17384a;
+}
+
+.lure-tier {
+  margin-left: 5px;
+  padding: 0 4px;
+  font-size: 9px;
+  font-weight: 400;
+  color: #2c5a72;
+  border: 1px solid rgba(120, 165, 185, 0.7);
+  border-radius: 7px;
+}
+
+.lure-note {
+  margin: 0;
+  font-size: 10px;
+  color: #4d6b7a;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lure-stat {
+  margin: 1px 0 0;
+  font-size: 9.5px;
+  color: #6d8794;
+  font-variant-numeric: tabular-nums;
+}
+
+.lure-buy {
+  flex: 0 0 58px;
+  font-size: 10.5px;
+  padding: 2px 0;
+}
+
+.box-card {
+  padding: 2px 0;
+}
+
+.slot-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 2px;
+  font-size: 11px;
+  border-bottom: 1px solid rgba(180, 208, 220, 0.45);
+}
+
+.slot-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.slot-note {
+  color: #6d8794;
+  font-size: 10px;
+}
+
+.ach-list {
+  max-height: 148px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid rgba(150, 185, 200, 0.55);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.ach-row {
+  display: grid;
+  grid-template-columns: 96px 1fr 56px;
+  gap: 5px;
+  padding: 2px 5px;
+  font-size: 10px;
+  color: #5d7480;
+  border-bottom: 1px solid rgba(190, 214, 224, 0.4);
+}
+
+.ach-row.got {
+  color: #1d5d33;
+  background: rgba(214, 244, 224, 0.55);
+}
+
+.ach-name {
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ach-desc {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ach-prog {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 饵盒面板 ---------------- */
+
+#tackle-win {
+  width: min(600px, 94vw);
+}
+
+#tackle-win .window-body {
+  padding: 9px 10px 10px;
+}
+
+.slot-strip {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.slot,
+.grid-lure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  font-size: 10px;
+  text-align: left;
+}
+
+.slot {
+  flex: 1 1 0;
+  padding: 5px 4px;
+  border: 1px solid rgba(120, 165, 185, 0.75);
+  border-radius: 3px;
+  background: linear-gradient(rgba(250, 254, 255, 0.95), rgba(228, 244, 252, 0.8));
+}
+
+.slot b {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  color: #123a52;
+}
+
+.slot i {
+  font-style: normal;
+  color: #5d7480;
+  font-size: 9px;
+}
+
+.slot.empty {
+  align-items: center;
+  justify-content: center;
+  color: #8aa2ae;
+  border-style: dashed;
+}
+
+.tackle-hint {
+  margin: 0 0 5px;
+  font-size: 10px;
+  color: #557281;
+}
+
+.lure-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 300px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.grid-lure {
+  width: 100%;
+  padding: 4px;
+  border: 1px solid rgba(150, 185, 200, 0.6);
+  border-radius: 3px;
+  background: rgba(252, 254, 255, 0.9);
+}
+
+.grid-lure.on {
+  border-color: #1c9ad6;
+  background: linear-gradient(rgba(228, 246, 255, 0.95), rgba(198, 232, 250, 0.9));
+  box-shadow: inset 0 0 0 1px rgba(28, 154, 214, 0.5);
+}
+
+.grid-lure b {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  color: #123a52;
+}
+
+.grid-lure i {
+  font-style: normal;
+  font-size: 9px;
+  color: #5d7480;
+}
+
+.tackle-foot {
+  padding: 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 10.5px;
+  color: #4c6b7a;
+}
+
+/* 7.css 的 .window 是 flex，会盖掉 [hidden] 的 display:none，
+   于是主页/回港/饵盒三个窗口会并排全显示出来。这里给 #screens 里的
+   窗口补一条硬规则：hidden 就是真的不显示 */
+#screens .screen-win[hidden] {
+  display: none !important;
+}
+
+/* ================================================================
+ * 仓库 / 成就（v4）
+ * ================================================================ */
+
+/* 主页现在有 5 个按钮：让它们能折行，别把窗口撑宽 */
+.home-actions {
+  flex-wrap: wrap;
+}
+
+.port-fname i {
+  display: block;
+  font-style: normal;
+  font-size: 9px;
+  color: #6d8794;
+}
+
+.shop-foot {
+  margin-top: 5px;
+}
+
+.shop-foot button {
+  width: 100%;
+  font-size: 11px;
+  padding: 3px 0;
+}
+
+/* 仓库和成就**叠在**当前窗口上，不是并排：
+   #screens 是 flex 居中，两个都显示时会被摆成一行 */
+#screens .wh-win,
+#screens .achv-win {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  box-shadow:
+    0 18px 44px -14px rgba(8, 44, 66, 0.55),
+    0 2px 8px -2px rgba(8, 44, 66, 0.2),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.wh-win {
+  width: min(900px, 95vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.wh-win .window-body,
+.achv-win .window-body {
+  overflow-y: auto;
+}
+
+.wh-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.wh-col h4 {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  color: #123a52;
+}
+
+.wh-list {
+  max-height: 372px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid rgba(150, 185, 200, 0.6);
+  background: rgba(255, 255, 255, 0.66);
+}
+
+.wh-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px;
+  font-size: 11px;
+  color: #22343c;
+  border-bottom: 1px solid rgba(190, 214, 224, 0.45);
+  cursor: pointer;
+}
+
+.wh-row:hover {
+  background: rgba(198, 234, 250, 0.62);
+}
+
+.wh-thumb {
+  flex: 0 0 42px;
+  height: 24px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-color: rgba(150, 190, 205, 0.14);
+  border-radius: 3px;
+}
+
+.wh-main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.wh-main b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: #123a52;
+}
+
+.wh-main i {
+  font-style: normal;
+  font-size: 9.5px;
+  color: #5d7480;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-badge {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  font-size: 9px;
+  color: #1d5d33;
+  border: 1px solid rgba(90, 160, 120, 0.7);
+  border-radius: 7px;
+  background: rgba(214, 244, 224, 0.7);
+}
+
+.wh-val {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: #123a52;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-empty {
+  padding: 12px 8px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: #5d7480;
+}
+
+.wh-note {
+  margin: 0 0 6px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #557281;
+}
+
+.wh-note-dim {
+  margin-top: 6px;
+  color: #7d94a0;
+}
+
+/* ---------------- 展示栏 ---------------- */
+
+.wh-shelf {
+  padding: 6px 6px 0;
+  border: 1px solid rgba(150, 185, 200, 0.6);
+  background: linear-gradient(rgba(238, 250, 255, 0.85), rgba(214, 236, 246, 0.7));
+}
+
+.wh-shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.wh-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  min-height: 78px;
+  padding: 3px;
+  text-align: center;
+  border: 1px dashed rgba(120, 165, 185, 0.85);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.wh-slot.filled {
+  border-style: solid;
+  cursor: grab;
+  background: linear-gradient(rgba(248, 254, 255, 0.95), rgba(216, 240, 250, 0.8));
+}
+
+.wh-slot.dragging {
+  opacity: 0.4;
+}
+
+.wh-slot.drop {
+  outline: 2px solid #1c9ad6;
+  outline-offset: -2px;
+  background: rgba(214, 244, 255, 0.95);
+}
+
+.wh-spec-fish {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 36px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.wh-slot b {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 9.5px;
+  color: #123a52;
+}
+
+.wh-slot i {
+  font-style: normal;
+  font-size: 8.5px;
+  color: #5d7480;
+}
+
+.wh-slot-empty {
+  margin: auto;
+  font-size: 9.5px;
+  color: #8aa2ae;
+}
+
+/* 底座：一块木横档，展示栏才有"柜子"的感觉 */
+.wh-shelf-board {
+  height: 9px;
+  margin: 4px -6px 0;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(#c9a982, #a37f59);
+  box-shadow: 0 2px 5px rgba(40, 70, 90, 0.28);
+}
+
+/* ---------------- 渔获详情 ---------------- */
+
+.wh-detail {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  width: min(430px, 94vw);
+  box-shadow:
+    0 22px 50px -16px rgba(8, 44, 66, 0.62),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+
+.wh-hero {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 6px;
+  border-bottom: 1px solid rgba(170, 200, 214, 0.6);
+}
+
+.wh-hero-fish {
+  flex: 0 0 132px;
+  height: 58px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.wh-hero-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.wh-hero-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #10344a;
+}
+
+.wh-hero-sub {
+  margin: 1px 0 0;
+  font-size: 10.5px;
+  color: #4f6d7d;
+}
+
+.wh-hero-tag {
+  display: inline-block;
+  margin: 3px 0 0;
+  padding: 0 5px;
+  font-size: 9.5px;
+  color: #2c5a72;
+  border: 1px solid rgba(120, 165, 185, 0.75);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.wh-hero-tag.top {
+  color: #8a5a10;
+  border-color: rgba(214, 168, 74, 0.9);
+  background: rgba(255, 240, 205, 0.85);
+}
+
+.wh-attrs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px 6px;
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wh-attrs li {
+  display: flex;
+  flex-direction: column;
+  padding: 3px 5px;
+  font-size: 10px;
+  color: #557281;
+  border: 1px solid rgba(190, 214, 224, 0.6);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.wh-attrs b {
+  font-size: 12px;
+  color: #10344a;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-traits {
+  margin: 6px 0 0;
+  font-size: 10px;
+  color: #4f6d7d;
+}
+
+.wh-detail-note {
+  margin: 6px 0 8px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #557281;
+}
+
+.wh-detail-foot {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* ---------------- 成就 ---------------- */
+
+.achv-win {
+  width: min(680px, 95vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.achv-hint {
+  margin: 0 0 6px;
+  font-size: 10px;
+  color: #557281;
+}
+
+.achv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achv-row {
+  padding: 4px 6px 5px;
+  border: 1px solid rgba(170, 200, 214, 0.65);
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.achv-row.got {
+  border-color: rgba(90, 160, 120, 0.8);
+  background: linear-gradient(rgba(226, 248, 232, 0.9), rgba(205, 238, 218, 0.75));
+}
+
+.achv-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: #123a52;
+}
+
+.achv-head i {
+  font-style: normal;
+  font-size: 9.5px;
+  color: #5d7480;
+  font-variant-numeric: tabular-nums;
+}
+
+.achv-desc {
+  margin: 1px 0 3px;
+  font-size: 9.5px;
+  color: #557281;
+}
+
+.achv-bar {
+  height: 5px;
+  border: 1px solid rgba(150, 185, 200, 0.7);
+  background: rgba(255, 255, 255, 0.8);
+  overflow: hidden;
+}
+
+.achv-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#9fe6a8, #3fa55e);
+  transition: width 0.25s;
+}
+
+/* 窗口标题栏的 × / 按钮统一给到 22px 高：
+   7.css 默认 16×19，鼠标够用、触屏太小。这是全站最后两个
+   "小于 22px 的目标"，所以放在这里一次收紧。
+   注意要写 `#hud` 而不是 `#hud-main`：操作说明窗和钓获卡片也是 HUD 里的窗口，
+   它们的 × 之前漏掉了（48×19），只有打开时才量得到。 */
+.screen-win .title-bar-controls button,
+#hud .title-bar-controls button {
+  min-height: 22px;
+}
+
+/* 原版 Win7 的标题栏按钮是**贴边**的：× 的上沿和右沿直接顶到窗口边线。
+ * 7.css 的 .title-bar 留了 6px 内边距（--w7-w-space），所以按钮组离右边
+ * 差着 6px，看起来像浮在标题栏中间。把标题栏右侧内边距让出来、
+ * 控件组用等量负边距顶回去，就和真 Win7 一样嵌在右上角。 */
+#hud .title-bar,
+#screens .title-bar {
+  padding-right: 0;
+}
+
+#hud .title-bar-controls,
+#screens .title-bar-controls {
+  margin-right: calc(var(--w7-w-space) * -1);
+}
+
+/* ================================================================
+ * 关于（v4）
+ * ================================================================ */
+
+#screens .about-win {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: min(452px, 94vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    0 18px 44px -14px rgba(8, 44, 66, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.about-win .window-body {
+  overflow-y: auto;
+  padding: 12px 15px 12px;
+  background: rgba(251, 253, 255, 0.93);
+}
+
+.about-hero {
+  padding: 2px 0 9px;
+  text-align: center;
+  border-bottom: 1px solid rgba(170, 200, 214, 0.6);
+}
+
+.about-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #10344a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.about-ver {
+  margin: 3px 0 0;
+  font-size: 10px;
+  color: #5d7480;
+}
+
+.about-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-list li {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 7px;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: #3c5a6a;
+}
+
+.about-list b {
+  font-size: 10.5px;
+  color: #123a52;
+}
+
+.about-list code,
+.about-list kbd {
+  padding: 0 3px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  color: #234;
+  border: 1px solid rgba(150, 185, 200, 0.8);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+/* ================================================================
+ * 竖屏 / 手机适配
+ *
+ * 两条规则决定它能不能用：
+ *   1. HUD 两个面板（左上提示、右下冰舱）在窄屏必须缩小到不互相压住，
+ *      而且不能挡住画面中间——竖屏的可视宽度只有 360~430px
+ *   2. 一切窗口宽度用 calc(100vw - 12px)，高度用 dvh（不是 vh：
+ *      手机地址栏收起时 vh 会算多，底部按钮会被推出屏幕）
+ * ================================================================ */
+
+@media (max-width: 780px) {
+  #hud-main {
+    left: 8px;
+    top: 8px;
+    width: min(54vw, 208px);
+  }
+
+  #hud-main .window-body {
+    padding: 5px 6px 6px;
+  }
+
+  #hud-prompt {
+    margin-bottom: 4px;
+    font-size: 10.5px;
+  }
+
+  #hud-main .title-bar-text {
+    font-size: 10px;
+  }
+
+  /* 竖屏状态栏只有 208px 宽，多段文字会各自折成两行。
+     fps 是调试信息，收起来；剩下两段强制单行省略。 */
+  #hud-fps {
+    display: none;
+  }
+
+  #hud-main .status-bar-field {
+    min-width: 0;
+    padding: 0 4px;
+    overflow: hidden;
+    font-size: 9.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* 标题栏的 ?/× 在触屏上也要点得中：7.css 默认 16×19 */
+  #hud-main .title-bar-controls button,
+  .screen-win .title-bar-controls button {
+    min-width: 24px;
+    min-height: 22px;
+    padding: 0 4px;
+    font-size: 11px;
+  }
+
+  .hud-label,
+  .hud-row {
+    font-size: 9.5px;
+  }
+
+  #hud-hold {
+    right: 8px;
+    bottom: 32px;
+    width: min(50vw, 184px);
+  }
+
+  /* 176px 的冰舱放四列（图/名/重/价）只剩两三个字，鱼名全被切掉。
+     体重在回港能看到，这里让位给名字 */
+  #hud-hold .hold-mass {
+    display: none;
+  }
+
+  /* 底部提示在竖屏变成真正贴着屏幕底的一条状态栏（左右各 6px），
+     冰舱面板整体抬到它上面——不然 176px 宽的冰舱会压掉右半条提示。
+     三段在 390px 上约 283px 宽，单行放得下。 */
+  #hud-tip.status-bar {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    transform: none;
+    max-width: none;
+    border-radius: 2px;
+  }
+
+  #hud-tip .status-bar-field {
+    padding: 2px 6px;
+    font-size: 9.5px;
+    line-height: 14px;
+  }
+
+  /* 最后一段吃掉剩下的宽度：不然右侧会空出一截，看着像没画完 */
+  #hud-tip .status-bar-field:last-child {
+    flex: 1 1 auto;
+  }
+
+  #hud-catch {
+    width: min(92vw, 320px);
+    transform: translate(-50%, -52%);
+  }
+
+  #hud-help {
+    width: min(92vw, 318px);
+  }
+
+  #hud-help .window-body {
+    max-height: 52vh;
+    overflow-y: auto;
+  }
+
+  #screens {
+    padding: 6px;
+  }
+
+  #screens .screen-win,
+  #screens .wh-win,
+  #screens .achv-win,
+  #screens .about-win {
+    width: calc(100vw - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+
+  .port-grid,
+  .wh-grid,
+  .achv-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wh-list {
+    max-height: 30vh;
+  }
+
+  /* 竖屏 2 列：标本图能放大到 200px 宽，看得清花纹；
+     空格子压到 58px，8 格才不至于把整个窗口顶满 */
+  .wh-shelf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wh-slot {
+    min-height: 58px;
+  }
+
+  .wh-spec-fish {
+    min-height: 28px;
+  }
+
+  .wh-detail {
+    width: calc(100vw - 20px);
+  }
+
+  .wh-hero-fish {
+    flex-basis: 104px;
+    height: 48px;
+  }
+
+  .wh-attrs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #home-win .window-body {
+    padding: 10px 10px 9px;
+  }
+
+  .home-title {
+    font-size: 24px;
+  }
+
+  /* 6 个按钮在 360px 上必须换行；让每个都够大（手指 30px 起） */
+  .home-actions {
+    gap: 5px;
+  }
+
+  .home-actions button {
+    flex: 1 1 30%;
+    min-width: 0;
+    min-height: 30px;
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+
+  .port-col h4,
+  .wh-col h4 {
+    font-size: 11.5px;
+  }
+
+  .about-title {
+    font-size: 18px;
+  }
+
+  .about-win .window-body {
+    padding: 10px 12px;
+  }
+
+  /* 窗口里的状态栏按钮也要够点：和桌面同一个尺寸（22px），只把字放大一点 */
+  .screen-win .status-bar button {
+    min-height: 22px;
+    font-size: 10.5px;
+  }
+}
+
+/* 横屏手机（844×390 这种）高度比宽度更紧张：按高度收窗口，不按宽度 */
+@media (max-height: 520px) {
+  #screens .screen-win,
+  #screens .wh-win,
+  #screens .achv-win,
+  #screens .about-win {
+    max-height: calc(100dvh - 10px);
+  }
+
+  #screens {
+    padding: 5px;
+  }
+
+  #hud-main .window-body {
+    padding: 4px 6px 5px;
+  }
+
+  #hud-hold {
+    bottom: 6px;
+  }
+
+  #hud-tip {
+    display: none;
+  }
+}

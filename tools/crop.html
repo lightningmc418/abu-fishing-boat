@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<style>
+  html,body{margin:0;background:#111}
+  .frame{position:relative;width:1440px;overflow:hidden;background:#111}
+  .frame img{position:absolute;image-rendering:pixelated;transform-origin:0 0}
+</style></head>
+<body>
+<script>
+const q = new URLSearchParams(location.search);
+const s = Number(q.get('s')||2.5), ox = Number(q.get('x')||0), oy = Number(q.get('y')||0), h = Number(q.get('h')||640);
+const f = document.createElement('div');
+f.className='frame'; f.style.height=h+'px';
+const i = document.createElement('img');
+i.src='../art/画风概念图06_Aero亮调.png';
+i.style.transform = `scale(${s}) translate(${-ox}px,${-oy}px)`;
+f.appendChild(i); document.body.appendChild(f);
+</script>
+</body></html>

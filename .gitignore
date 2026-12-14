@@ -1,0 +1,20 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.vite/
+
+# 本地验证截图（一轮几百 MB，不进仓库）
+shots/
+
+# 美术中间件：概念图、生成图、参考图（运行时只用 public/）
+art/
+
+# WorkBuddy / 本机工程元数据
+.workbuddy/
+*.miora
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
