@@ -46,6 +46,7 @@ export class Warehouse {
       <div class="window glass active screen-win wh-win" id="warehouse-win" hidden>
         <div class="title-bar">
           <div class="title-bar-text">仓库 · 渔获与标本</div>
+          <div class="title-bar-controls"><button aria-label="Close" data-close></button></div>
         </div>
         <div class="window-body">
           <div class="wh-grid">
@@ -70,6 +71,7 @@ export class Warehouse {
       <div class="window glass active screen-win wh-detail" id="wh-detail" hidden>
         <div class="title-bar">
           <div class="title-bar-text">渔获详情</div>
+          <div class="title-bar-controls"><button aria-label="Close" id="wh-detail-close"></button></div>
         </div>
         <div class="window-body" id="wh-detail-body"></div>
       </div>
@@ -87,6 +89,7 @@ export class Warehouse {
     for (const b of this.win.querySelectorAll('[data-close]')) {
       b.addEventListener('click', () => this.close());
     }
+    (wrap.querySelector('#wh-detail-close') as HTMLButtonElement).addEventListener('click', () => this.closeDetail());
 
     this.listEl.addEventListener('click', (e) => {
       const li = (e.target as HTMLElement).closest('li[data-uid]') as HTMLElement | null;

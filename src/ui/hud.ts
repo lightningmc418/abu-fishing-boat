@@ -58,6 +58,9 @@ export function createHud(): Hud {
     <div class="window glass active" id="hud-main">
       <div class="title-bar">
         <div class="title-bar-text">阿布的渔船</div>
+        <div class="title-bar-controls">
+          <button aria-label="Help" id="help-open">?</button>
+        </div>
       </div>
       <div class="window-body">
         <p id="hud-prompt">按住左键蓄力，松手抛竿</p>
@@ -155,7 +158,7 @@ export function createHud(): Hud {
           ${
             isTouch
               ? '<li><b>按住屏幕</b>：蓄力 → 松手抛竿；咬钩时点一下抬竿；搏斗时按住收线</li>' +
-                '<li><b>两指拖动</b>：环视；想再看一遍，回主页点「操作说明」</li>'
+                '<li><b>两指拖动</b>：环视；右上角 <b>?</b> 随时再打开这张说明</li>'
               : '<li><b>左键</b>：蓄力 → 松手抛竿；咬钩时点一下抬竿；搏斗时按住收线</li>' +
                 '<li><b>右键拖动</b>：环视，<b>A / D</b> 也能转，<b>M</b> 静音，<b>Esc</b> 退出特写</li>'
           }
@@ -224,8 +227,11 @@ export function createHud(): Hud {
   const clockEl = $('#hud-clock');
   const lureEl = $('#hud-lure');
   const helpWin = $('#hud-help');
+  const helpOpen = $('#help-open') as HTMLButtonElement;
   const helpClose = $('#help-close') as HTMLButtonElement;
-  // 入口只剩主页的「操作说明」：HUD 标题栏那个 ? 和窗口的 × 是重复的，已去掉
+  helpOpen.addEventListener('click', () => {
+    helpWin.hidden = !helpWin.hidden;
+  });
   helpClose.addEventListener('click', () => {
     helpWin.hidden = true;
   });

@@ -26,6 +26,7 @@ export class Achievements {
       <div class="window glass active screen-win achv-win" id="achv-win" hidden>
         <div class="title-bar">
           <div class="title-bar-text">成就 · 渔获志</div>
+          <div class="title-bar-controls"><button aria-label="Close" data-close></button></div>
         </div>
         <div class="window-body">
           <p class="achv-hint">解锁时会在海上提示。全部都是自动判定的，不需要手动领。</p>

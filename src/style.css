@@ -333,10 +333,18 @@ body {
   color: #14313d;
 }
 
-/* 冰舱标题栏的"收起"按钮要点得中：HUD 面板默认 pointer-events:none，
-   只有窗口本体（.window#hud-hold）和这类控件接事件 */
+/* 标题栏里的 ? / 收起：HUD 面板默认 pointer-events:none，只有这类控件接事件 */
+#hud-main .title-bar-controls button,
 #hud-hold .title-bar-controls button {
   pointer-events: auto;
+}
+
+#hud-main .title-bar-controls button {
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 12px;
 }
 
 #hud-anchor.anchored {
@@ -1801,10 +1809,16 @@ body {
 /* 窗口标题栏的 × / 按钮统一给到 22px 高：
    7.css 默认 16×19，鼠标够用、触屏太小。这是全站最后两个
    "小于 22px 的目标"，所以放在这里一次收紧。
-   注意要写 `#hud` 而不是 `#hud-main`：操作说明窗和钓获卡片也是 HUD 里的窗口，
-   它们的 × 之前漏掉了（48×19），只有打开时才量得到。 */
+   要写 `#hud` 而不是 `#hud-main`：说明窗和钓获卡片也是 HUD 里的窗口。 */
 .screen-win .title-bar-controls button,
 #hud .title-bar-controls button {
+  min-height: 22px;
+}
+
+/* 屏幕窗口的标题栏也等高：有 × 的 30px，主页/回港（没有 ×，出口在
+   出海/收工/出港）只剩 23px——两个窗口叠着看会差一条线。
+   content-box，所以写 22px（= 控件高）就够，7.css 自己还有 6px 下内边距。 */
+.screen-win .title-bar {
   min-height: 22px;
 }
 
@@ -1944,8 +1958,9 @@ body {
     text-overflow: ellipsis;
   }
 
-  /* 标题栏的 × 在触屏上也要点得中：7.css 默认 16×19。
-     HUD 里的（说明窗 / 钓获卡 / 冰舱收起）只收高度，宽度留给各自的字形 */
+  /* 标题栏的 ?/× 在触屏上也要点得中：7.css 默认 16×19。
+     HUD 里的说明窗 / 钓获卡 / 冰舱收起只收高度，宽度留给各自的字形 */
+  #hud-main .title-bar-controls button,
   .screen-win .title-bar-controls button {
     min-width: 24px;
     min-height: 22px;
