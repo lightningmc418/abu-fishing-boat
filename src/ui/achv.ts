@@ -26,7 +26,6 @@ export class Achievements {
       <div class="window glass active screen-win achv-win" id="achv-win" hidden>
         <div class="title-bar">
           <div class="title-bar-text">成就 · 渔获志</div>
-          <div class="title-bar-controls"><button aria-label="Close" data-close></button></div>
         </div>
         <div class="window-body">
           <p class="achv-hint">解锁时会在海上提示。全部都是自动判定的，不需要手动领。</p>
@@ -68,8 +67,11 @@ export class Achievements {
       const got = eco.achievements.includes(a.id);
       const v = Math.min(a.goal, Math.max(0, a.value(eco)));
       const pct = Math.round((v / a.goal) * 100);
+      // 体重类的 value 是浮点：直接拼进去会显示 1.701188666688351/10。
+      // 向下取整再格式化——否则 9.96kg 会显示成"10.0/10"却还没解锁
+      const shown = a.unit ? (Math.floor(v * 10) / 10).toFixed(1) : String(Math.floor(v));
       return `<li class="achv-row ${got ? 'got' : ''}">
-        <div class="achv-head"><b>${got ? '✔' : '·'} ${a.name}</b><i>${got ? '已解锁' : `${v}/${a.goal}`}</i></div>
+        <div class="achv-head"><b>${got ? '✔' : '·'} ${a.name}</b><i>${got ? '已解锁' : `${shown}/${a.goal}${a.unit ? ` ${a.unit}` : ''}`}</i></div>
         <p class="achv-desc">${a.desc}</p>
         <div class="achv-bar"><i style="width:${got ? 100 : pct}%"></i></div>
       </li>`;

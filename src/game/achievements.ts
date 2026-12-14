@@ -13,6 +13,8 @@ export interface Achievement {
   desc: string;
   goal: number;
   value: (e: Economy) => number;
+  /** 小数目标的量词（体重是 kg，其余都是"条/种/次"这类整数） */
+  unit?: string;
 }
 
 const legendCount = (e: Economy) =>
@@ -27,8 +29,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'first', name: '开张', desc: '钓上第一条鱼', goal: 1, value: (e) => e.stats.catches },
   { id: 'ten', name: '熟练手', desc: '累计上鱼 10 条', goal: 10, value: (e) => e.stats.catches },
   { id: 'fifty', name: '老渔民', desc: '累计上鱼 50 条', goal: 50, value: (e) => e.stats.catches },
-  { id: 'big10', name: '十斤级', desc: '单条 10kg 以上', goal: 10, value: (e) => e.stats.bestMass },
-  { id: 'big30', name: '巨物猎人', desc: '单条 30kg 以上', goal: 30, value: (e) => e.stats.bestMass },
+  { id: 'big10', name: '十斤级', desc: '单条 10kg 以上', goal: 10, unit: 'kg', value: (e) => e.stats.bestMass },
+  { id: 'big30', name: '巨物猎人', desc: '单条 30kg 以上', goal: 30, unit: 'kg', value: (e) => e.stats.bestMass },
   { id: 'sp10', name: '认鱼的人', desc: '钓到 10 个不同鱼种', goal: 10, value: (e) => e.stats.speciesCaught.length },
   { id: 'sp40', name: '博物志', desc: '钓到 40 个不同鱼种', goal: 40, value: (e) => e.stats.speciesCaught.length },
   { id: 'sp120', name: '鱼类图鉴', desc: '钓到 120 个不同鱼种', goal: 120, value: (e) => e.stats.speciesCaught.length },

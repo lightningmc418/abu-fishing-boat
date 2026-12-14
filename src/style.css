@@ -142,6 +142,15 @@ body {
   width: 268px;
 }
 
+/* 标题栏高度对齐：有按钮的那几块（冰舱的"收起"、说明窗/钓获卡的 ×）被
+   22px 的控件顶到 30px，没有按钮的 HUD 主面板只剩 23px——两块同时挂在海上，
+   差 7px 一眼就看出来。content-box 下 min-height 只算内容高度，
+   所以写 22px（= 控件高）而不是 30px。
+   屏幕窗口（码头/回港/仓库…）现在都没有 × 了，统一 23px，不动它们。 */
+#hud .title-bar {
+  min-height: 22px;
+}
+
 /* 7.css 的 window-body 不带内边距（示例里靠 <p> 的默认 margin 撑开），
    这里的文字统一 margin:0，所以必须自己补，否则贴到边框上 */
 #hud-main .window-body {
@@ -324,14 +333,10 @@ body {
   color: #14313d;
 }
 
-/* 标题栏里的问号：HUD 面板默认 pointer-events:none，只有这类控件接事件 */
-#hud-main .title-bar-controls button {
+/* 冰舱标题栏的"收起"按钮要点得中：HUD 面板默认 pointer-events:none，
+   只有窗口本体（.window#hud-hold）和这类控件接事件 */
+#hud-hold .title-bar-controls button {
   pointer-events: auto;
-  min-width: 22px;
-  min-height: 22px;
-  padding: 0 4px;
-  font-size: 11px;
-  line-height: 12px;
 }
 
 #hud-anchor.anchored {
@@ -476,6 +481,40 @@ body {
   pointer-events: auto;
 }
 
+/* 收起：用 class 而不是 hidden —— 7.css 的 .window 是 flex，[hidden] 会被盖掉 */
+#hud-hold.stow {
+  display: none;
+}
+
+/* 收起后留在这个角上的还原按钮（7.css 的 button，压成任务栏那种小块）。
+   甲板本身很浅，按钮必须比默认多一点边界和投影，否则看着像贴纸 */
+#hold-tab {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  min-width: 0;
+  min-height: 22px;
+  padding: 1px 10px;
+  font-size: 11px;
+  letter-spacing: 0;
+  color: #14313d;
+  border-color: #7c98a6;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 3px 9px -3px rgba(8, 44, 66, 0.55);
+  pointer-events: auto;
+}
+
+#hold-tab[hidden] {
+  display: none;
+}
+
+#hold-tab b {
+  font-weight: 700;
+  color: #1d6b2c;
+  font-variant-numeric: tabular-nums;
+}
+
 #hud-hold .window-body {
   padding: 6px 8px 7px;
 }
@@ -530,7 +569,9 @@ body {
 .hold-item {
   display: flex;
   align-items: center;
-  gap: 5px;
+  /* 间隔 4px、两列数字 44px：内容区只有 184px，挤出 3px 给鱼名，
+     五个字的"云纹裸颊鲷"才不用省略号（11px × 5 = 55） */
+  gap: 4px;
   padding: 2px 0;
   font-size: 11px;
   color: #22343c;
@@ -560,7 +601,7 @@ body {
 }
 
 .hold-mass {
-  flex: 0 0 46px;
+  flex: 0 0 44px;
   text-align: right;
 }
 
@@ -570,7 +611,7 @@ body {
 }
 
 .hold-val {
-  flex: 0 0 46px;
+  flex: 0 0 44px;
   text-align: right;
   color: #1d6b2c;
   font-variant-numeric: tabular-nums;
@@ -585,6 +626,7 @@ body {
    它们被模糊压在后面，只会在四角留下几块看不懂的白影 */
 #hud.modal #hud-main,
 #hud.modal #hud-hold,
+#hud.modal #hold-tab,
 #hud.modal #hud-tip,
 #hud.modal #hud-toast,
 #hud.modal #deck-tip {
@@ -933,6 +975,7 @@ body {
 }
 
 #hud.inspect #hud-toast,
+#hud.inspect #hold-tab,
 #hud.inspect #deck-tip {
   opacity: 0;
 }
@@ -1904,8 +1947,8 @@ body {
     text-overflow: ellipsis;
   }
 
-  /* 标题栏的 ?/× 在触屏上也要点得中：7.css 默认 16×19 */
-  #hud-main .title-bar-controls button,
+  /* 标题栏的 × 在触屏上也要点得中：7.css 默认 16×19。
+     HUD 里的（说明窗 / 钓获卡 / 冰舱收起）只收高度，宽度留给各自的字形 */
   .screen-win .title-bar-controls button {
     min-width: 24px;
     min-height: 22px;
@@ -1928,6 +1971,12 @@ body {
      体重在回港能看到，这里让位给名字 */
   #hud-hold .hold-mass {
     display: none;
+  }
+
+  /* 收起后的还原按钮：和冰舱同一个位置（贴提示条上面），收起也找得到 */
+  #hold-tab {
+    right: 8px;
+    bottom: 32px;
   }
 
   /* 底部提示在竖屏变成真正贴着屏幕底的一条状态栏（左右各 6px），

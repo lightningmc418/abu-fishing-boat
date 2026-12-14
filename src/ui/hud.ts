@@ -58,9 +58,6 @@ export function createHud(): Hud {
     <div class="window glass active" id="hud-main">
       <div class="title-bar">
         <div class="title-bar-text">阿布的渔船</div>
-        <div class="title-bar-controls">
-          <button aria-label="Help" id="help-open">?</button>
-        </div>
       </div>
       <div class="window-body">
         <p id="hud-prompt">按住左键蓄力，松手抛竿</p>
@@ -116,6 +113,9 @@ export function createHud(): Hud {
     <div class="window glass active" id="hud-hold">
       <div class="title-bar">
         <div class="title-bar-text">冰舱 <span id="hold-count">0/12</span></div>
+        <div class="title-bar-controls">
+          <button aria-label="Minimize" id="hold-hide" title="收起冰舱"></button>
+        </div>
       </div>
       <div class="window-body">
         <div class="hold-money">
@@ -129,6 +129,10 @@ export function createHud(): Hud {
         <p class="status-bar-field" id="hold-stat">空舱</p>
       </div>
     </div>
+
+    <!-- 收起后的"任务栏按钮"：竖屏上冰舱正好压在船头，玩家要能一键收起来，
+         也得能一键放回来——不然就再也点不到"回港"了 -->
+    <button id="hold-tab" hidden>冰舱 <b id="hold-tab-count">0/12</b></button>
 
     <div id="hud-toast"></div>
 
@@ -151,7 +155,7 @@ export function createHud(): Hud {
           ${
             isTouch
               ? '<li><b>按住屏幕</b>：蓄力 → 松手抛竿；咬钩时点一下抬竿；搏斗时按住收线</li>' +
-                '<li><b>两指拖动</b>：环视；右上角 <b>?</b> 随时再打开这张说明</li>'
+                '<li><b>两指拖动</b>：环视；想再看一遍，回主页点「操作说明」</li>'
               : '<li><b>左键</b>：蓄力 → 松手抛竿；咬钩时点一下抬竿；搏斗时按住收线</li>' +
                 '<li><b>右键拖动</b>：环视，<b>A / D</b> 也能转，<b>M</b> 静音，<b>Esc</b> 退出特写</li>'
           }
@@ -207,6 +211,10 @@ export function createHud(): Hud {
   const holdStat = $('#hold-stat');
   const holdList = $('#hold-list');
   const holdSell = $('#hold-sell') as HTMLButtonElement;
+  const holdWin = $('#hud-hold');
+  const holdHide = $('#hold-hide') as HTMLButtonElement;
+  const holdTab = $('#hold-tab') as HTMLButtonElement;
+  const holdTabCount = $('#hold-tab-count');
   const inspectTip = $('#inspect-tip');
 
   const toastEl = $('#hud-toast');
@@ -216,11 +224,8 @@ export function createHud(): Hud {
   const clockEl = $('#hud-clock');
   const lureEl = $('#hud-lure');
   const helpWin = $('#hud-help');
-  const helpOpen = $('#help-open') as HTMLButtonElement;
   const helpClose = $('#help-close') as HTMLButtonElement;
-  helpOpen.addEventListener('click', () => {
-    helpWin.hidden = !helpWin.hidden;
-  });
+  // 入口只剩主页的「操作说明」：HUD 标题栏那个 ? 和窗口的 × 是重复的，已去掉
   helpClose.addEventListener('click', () => {
     helpWin.hidden = true;
   });
@@ -235,6 +240,19 @@ export function createHud(): Hud {
 
   let sellCb: (() => void) | null = null;
   holdSell.addEventListener('click', () => sellCb?.());
+
+  /* 冰舱收起 / 放回。
+   * 竖屏上它正好压在船头（右下 186px 宽），挡着甲板物件；
+   * 收起后留一个"任务栏按钮"在同一个角上，否则连"回港"都点不到了。
+   * 状态只在这次会话里：刷新就恢复，免得玩家忘了自己收过什么。 */
+  const setHoldStowed = (stowed: boolean) => {
+    holdWin.classList.toggle('stow', stowed);
+    holdTab.hidden = !stowed;
+  };
+  holdHide.addEventListener('click', () => setHoldStowed(true));
+  holdTab.addEventListener('click', () => setHoldStowed(false));
+  // ?holdhide=1：截图/自检时直接看收起态
+  if (new URLSearchParams(location.search).get('holdhide') === '1') setHoldStowed(true);
 
   let holdSig = '';
   let onCloseCb: (() => void) | null = null;
@@ -315,6 +333,7 @@ export function createHud(): Hud {
       holdMoney.textContent = `¥ ${money.toLocaleString('zh-CN')}`;
       holdCount.textContent = `${hold.length}/${capacity}`;
       holdCount.classList.toggle('full', hold.length >= capacity);
+      holdTabCount.textContent = `${hold.length}/${capacity}`;
       // 空舱也要能进港：商店里的升级不看鱼舱满不满
       holdSell.disabled = false;
       // 状态栏放"均价"：卸货前最想知道的就是这批鱼值不值，

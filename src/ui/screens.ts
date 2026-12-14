@@ -116,7 +116,6 @@ export class Screens {
       <div class="window glass active screen-win" id="tackle-win" hidden>
         <div class="title-bar">
           <div class="title-bar-text">饵盒 · 一次出海最多 ${EQUIP_MAX} 种</div>
-          <div class="title-bar-controls"><button aria-label="Close" id="tackle-close"></button></div>
         </div>
         <div class="window-body">
           <div class="slot-strip" id="slot-strip"></div>
@@ -132,7 +131,6 @@ export class Screens {
       <div class="window glass active screen-win about-win" id="about-win" hidden>
         <div class="title-bar">
           <div class="title-bar-text">关于 · 阿布的渔船</div>
-          <div class="title-bar-controls"><button aria-label="Close" data-about-close></button></div>
         </div>
         <div class="window-body">
           <div class="about-hero">
@@ -245,7 +243,6 @@ export class Screens {
       }
     });
 
-    (host.querySelector('#tackle-close') as HTMLButtonElement).addEventListener('click', () => this.closeTackle());
     (host.querySelector('#tackle-ok') as HTMLButtonElement).addEventListener('click', () => this.closeTackle());
     (host.querySelector('#tackle-win') as HTMLElement).addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('button[data-equip]') as HTMLButtonElement | null;

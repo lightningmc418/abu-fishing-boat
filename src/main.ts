@@ -909,7 +909,7 @@ if (hoverId) {
 
 // ?help=1：直接把说明窗打开，方便截图核对排版
 if (query.get('help') === '1') {
-  window.setTimeout(() => (document.getElementById('help-open') as HTMLButtonElement | null)?.click(), 500);
+  window.setTimeout(() => hud.openHelp(), 500);
 }
 // ?stroke=0.1..1：把上甩动作冻在某个进度，核对姿势（无头截图用）
 const strokeArg = Number(query.get('stroke') ?? -1);
@@ -975,7 +975,7 @@ if (gridArg) {
 if (query.get('uidebug') === '1') {
   window.setTimeout(() => {
     const ids = [
-      'hud-main', 'hud-hold', 'hud-catch', 'hud-tip', 'hud-help',
+      'hud-main', 'hud-hold', 'hud-tip', 'hold-tab', 'hud-catch', 'hud-help',
       'home-win', 'port-win', 'tackle-win', 'warehouse-win', 'achv-win', 'about-win', 'wh-detail',
     ];
     const lines: string[] = [`viewport=${window.innerWidth}x${window.innerHeight}`];
