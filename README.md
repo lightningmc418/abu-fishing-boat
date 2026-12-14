@@ -43,6 +43,23 @@ npm run typecheck
 
 Node 20+。`tools/fish-tex.py` 只在需要重新生成鱼贴图时用（Python 3 + numpy + Pillow）。
 
+## 部署（GitHub Pages）
+
+纯静态站点，`vite.config.ts` 里 `base: './'`，所以**子路径部署不用改配置**：
+`https://<user>.github.io/<repo>/` 这种项目页、根域名页、Cloudflare Pages 都能直接跑。
+
+1. 把仓库推上去（`dist/` 在 `.gitignore` 里，不需要提交产物）；
+2. 仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**；
+3. 之后每次 push 到 `main`，`.github/workflows/pages.yml` 会 `npm ci → typecheck → build`，
+   再把 `dist/` 发到 Pages。首次跑完约 1~2 分钟，地址在 Actions 的 deploy 步骤里。
+
+不想用 Actions，也可以本地 `npm run build` 后把 `dist/` 里的东西丢进 `gh-pages` 分支
+（同样能跑，因为没有根绝对路径）。
+
+> 代码里**不要**再写 `/fish/xxx.png` 这种根绝对路径——项目页在 `/<repo>/` 下面，
+> 根绝对的会 404。运行时资源统一走 `import.meta.env.BASE_URL`（见 `src/fish/fish.ts`、
+> `src/ui/fishimg.ts`、`src/scene/sky.ts`）。
+
 竖屏自检（`npm run dev` 之后）：
 
 - 肉眼看：`http://localhost:5173/tools/portrait-test.html`（390×844 的 iframe）；

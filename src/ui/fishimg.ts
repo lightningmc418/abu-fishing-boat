@@ -18,7 +18,7 @@ export interface FishArt {
 
 /** 缩略图 URL（透明背景，列表/卡片用） */
 export function fishImg(f: FishArt): string {
-  return `/fish/var/${f.base}.png`;
+  return `${import.meta.env.BASE_URL}fish/var/${f.base}.png`;
 }
 
 /** 3D 用贴图键：`createFish({ species })` 拿它拼 /fish/tex/{key}.png */

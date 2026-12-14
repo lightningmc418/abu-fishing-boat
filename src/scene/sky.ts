@@ -166,7 +166,7 @@ export interface Sky {
 export function createSky(sunDir: THREE.Vector3, withClouds = true): Sky {
   const geo = new THREE.SphereGeometry(7200, 48, 28);
 
-  const clouds = new THREE.TextureLoader().load('/sky/sky_clouds.png');
+  const clouds = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}sky/sky_clouds.png`);
   clouds.colorSpace = THREE.SRGBColorSpace;
   // 镜像拼接：没有硬缝，云的对称轴也看不出来
   clouds.wrapS = THREE.MirroredRepeatWrapping;

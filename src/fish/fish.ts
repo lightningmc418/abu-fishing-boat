@@ -36,7 +36,8 @@ const photoCache = new Map<string, THREE.Texture>();
 function fishPhoto(id: string): THREE.Texture {
   const hit = photoCache.get(id);
   if (hit) return hit;
-  const tex = new THREE.TextureLoader().load(`/fish/tex/${id}.png`);
+  // BASE_URL 结尾自带 `/`；项目页部署（/repo/ 子路径）也指得对
+  const tex = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}fish/tex/${id}.png`);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   photoCache.set(id, tex);
