@@ -64,7 +64,6 @@ export class Warehouse {
         </div>
         <div class="status-bar">
           <p class="status-bar-field" id="wh-stat">—</p>
-          <button data-close>合上仓库</button>
         </div>
       </div>
 
@@ -299,12 +298,8 @@ export class Warehouse {
                 can.ok ? `制作标本 · ¥${cost.toLocaleString('zh-CN')}` : can.why
               }</button>`
         }
-        <button data-act="close" id="wh-detail-ok">关闭</button>
       </div>
     `;
     this.detail.hidden = false;
-    (this.detailBody.querySelector('#wh-detail-ok') as HTMLButtonElement | null)?.addEventListener('click', () =>
-      this.closeDetail(),
-    );
   }
 }

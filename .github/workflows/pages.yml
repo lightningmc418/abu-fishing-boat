@@ -28,6 +28,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - uses: actions/configure-pages@v5
+        with:
+          # 仓库第一次跑时 Pages 可能还没开，让它顺手开掉（省一步手点）
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

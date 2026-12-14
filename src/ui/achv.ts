@@ -34,7 +34,6 @@ export class Achievements {
         </div>
         <div class="status-bar">
           <p class="status-bar-field" id="achv-count">0/0</p>
-          <button data-close>关闭</button>
         </div>
       </div>
     `;

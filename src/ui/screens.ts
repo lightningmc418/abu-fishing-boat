@@ -123,7 +123,6 @@ export class Screens {
           <ul class="lure-grid" id="lure-grid"></ul>
           <div class="tackle-foot">
             <span id="tackle-count"></span>
-            <button id="tackle-ok" class="default">合上饵盒</button>
           </div>
         </div>
       </div>
@@ -136,7 +135,7 @@ export class Screens {
         <div class="window-body">
           <div class="about-hero">
             <p class="about-title">阿布的渔船</p>
-            <p class="about-ver">v0.4 · 2026 · 单机 · 免费</p>
+            <p class="about-ver">v0.4 · 2026</p>
           </div>
           <ul class="about-list">
             <li><b>是什么</b><span>第一人称渔船钓鱼 + 轻经营。低多边形海面、Aero 玻璃界面，鱼和饵都是程序化展开的。</span></li>
@@ -150,7 +149,6 @@ export class Screens {
         </div>
         <div class="status-bar">
           <p class="status-bar-field">上岸的鱼，都是自己钓的</p>
-          <button data-about-close>关闭</button>
         </div>
       </div>
     `;
@@ -245,7 +243,6 @@ export class Screens {
     });
 
     (host.querySelector('#tackle-close') as HTMLButtonElement).addEventListener('click', () => this.closeTackle());
-    (host.querySelector('#tackle-ok') as HTMLButtonElement).addEventListener('click', () => this.closeTackle());
     (host.querySelector('#tackle-win') as HTMLElement).addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('button[data-equip]') as HTMLButtonElement | null;
       if (!b) return;
