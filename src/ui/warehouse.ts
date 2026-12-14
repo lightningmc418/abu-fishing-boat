@@ -1,18 +1,20 @@
 import type { Economy, StoredFish } from '../game/economy';
-import { SHELF_SLOTS, specimenCost } from '../game/economy';
+import { specimenCost } from '../game/economy';
 import { ageText } from '../game/fishvalue';
 import { speciesById } from '../fishing/species';
 import { fishFilter, fishImg } from './fishimg';
 import type { Hud } from './hud';
 
 /**
- * 仓库：渔获台账 + 标本展示栏。
+ * 仓库：库存 + 标本展示栏。
  *
- * 卖鱼只清冰舱，仓库不动（见 economy 的注释），所以这里是玩家唯一
- * 能看见"我一共钓过什么"的地方。三件事：
+ * 仓库是**真的库存**：回港点「存入仓库」才进来，卖出就少一条。
+ * 四件事：
  *   1. 列表：每条鱼的图、体重/体长/鱼龄/规格、估价；点开看详情
- *   2. 详情窗：完整属性 + **做成标本**（花钱），或把标本取下来
- *   3. 展示栏：8 个格子，标本可以**拖动换位**，摆成自己的陈列柜
+ *   2. 卖：**一键出售**（所有没做标本的）、**多选**打勾后卖出选中、
+ *      或者点开一条单独卖
+ *   3. 详情窗：完整属性 + 做成标本（花钱）/ 取下标本
+ *   4. 展示栏：格数随等级长，标本可以拖动换位，摆成自己的陈列柜
  *
  * 拖动用 HTML5 dnd 而不是鼠标坐标：格子是等宽的，换位语义比"自由摆放"
  * 更清楚，也不会出现标本叠在一起、移动端拖不动的问题。
@@ -22,6 +24,8 @@ interface Deps {
   economy: Economy;
   hud: Hud;
   onOpenChange?: () => void;
+  /** 仓库卖鱼之后：刷新状态栏/主页上的现金 */
+  onSold?: () => void;
 }
 
 export class Warehouse {
@@ -34,11 +38,15 @@ export class Warehouse {
   private readonly shelfCountEl: HTMLElement;
   private readonly statEl: HTMLElement;
   private readonly detailBody: HTMLElement;
+  private readonly toolsEl: HTMLElement;
   /** 当前详情窗里的鱼（null = 关着） */
   private picked: number | null = null;
   /** 详情窗是为展示栏打开的（显示"取下"而不是"做标本"） */
   private pickedSlot: number | null = null;
   private dragFrom: number | null = null;
+  /** 多选模式 + 已勾选的 uid */
+  private picking = false;
+  private marks = new Set<number>();
 
   constructor(private readonly deps: Deps) {
     const wrap = document.createElement('div');
@@ -52,6 +60,11 @@ export class Warehouse {
           <div class="wh-grid">
             <section class="wh-col">
               <h4>渔获记录 <span id="wh-count" class="port-dim"></span></h4>
+              <div class="wh-tools" id="wh-tools">
+                <button id="wh-pick">多选</button>
+                <button id="wh-sell-sel" hidden>卖出选中</button>
+                <button id="wh-sell-all">一键出售</button>
+              </div>
               <ul class="wh-list" id="wh-list"></ul>
             </section>
             <section class="wh-col wh-shelf-col">
@@ -84,16 +97,61 @@ export class Warehouse {
     this.shelfCountEl = wrap.querySelector('#wh-shelf-count') as HTMLElement;
     this.statEl = wrap.querySelector('#wh-stat') as HTMLElement;
     this.detailBody = wrap.querySelector('#wh-detail-body') as HTMLElement;
+    this.toolsEl = wrap.querySelector('#wh-tools') as HTMLElement;
 
     for (const b of this.win.querySelectorAll('[data-close]')) {
       b.addEventListener('click', () => this.close());
     }
     (wrap.querySelector('#wh-detail-close') as HTMLButtonElement).addEventListener('click', () => this.closeDetail());
 
+    /* 工具栏：多选 / 卖出选中 / 一键出售 */
+    this.toolsEl.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
+      if (!btn) return;
+      const eco = this.deps.economy;
+      if (btn.id === 'wh-pick') {
+        this.picking = !this.picking;
+        this.marks.clear();
+        this.render();
+      } else if (btn.id === 'wh-sell-sel') {
+        if (!this.marks.size) return;
+        const r = eco.sellStored([...this.marks]);
+        this.marks.clear();
+        this.picking = false;
+        this.render();
+        if (r.count) {
+          this.deps.hud.toast(`卖出 ${r.count} 条 · ¥${r.total.toLocaleString('zh-CN')}`);
+          this.deps.onSold?.();
+        }
+      } else if (btn.id === 'wh-sell-all') {
+        const r = eco.sellAllStored();
+        this.marks.clear();
+        this.render();
+        if (r.count) {
+          this.deps.hud.toast(`一键出售 ${r.count} 条 · ¥${r.total.toLocaleString('zh-CN')}`);
+          this.deps.onSold?.();
+        } else {
+          this.deps.hud.toast(eco.fishLog.length ? '剩下的都是标本，不卖' : '仓库是空的');
+        }
+      }
+    });
+
     this.listEl.addEventListener('click', (e) => {
       const li = (e.target as HTMLElement).closest('li[data-uid]') as HTMLElement | null;
       if (!li) return;
-      this.openDetail(Number(li.dataset.uid), null);
+      const uid = Number(li.dataset.uid);
+      if (this.picking) {
+        const f = this.deps.economy.fishLog.find((x) => x.uid === uid);
+        if (f?.spec) {
+          this.deps.hud.toast('标本不卖，先取下');
+          return;
+        }
+        if (this.marks.has(uid)) this.marks.delete(uid);
+        else this.marks.add(uid);
+        this.render();
+        return;
+      }
+      this.openDetail(uid, null);
     });
 
     /* 展示栏：点开详情 + 拖动换位 */
@@ -173,7 +231,16 @@ export class Warehouse {
           this.render();
         }
       } else if (btn.dataset.act === 'sell') {
-        this.deps.hud.toast('仓库是收藏，卖鱼在回港的冰舱里');
+        const uid = Number(btn.dataset.uid);
+        const r = eco.sellStored([uid]);
+        if (r.count) {
+          this.deps.hud.toast(`卖出 1 条 · ¥${r.total.toLocaleString('zh-CN')}`);
+          this.closeDetail();
+          this.render();
+          this.deps.onSold?.();
+        } else {
+          this.deps.hud.toast('标本不卖，先取下');
+        }
       }
     });
   }
@@ -214,13 +281,32 @@ export class Warehouse {
   private render() {
     const eco = this.deps.economy;
     this.countEl.textContent = `${eco.fishLog.length}/${eco.logCap} 条`;
-    this.shelfCountEl.textContent = `${eco.specCount}/${SHELF_SLOTS}`;
-    this.statEl.textContent = `仓库 ${eco.fishLog.length} 条 · 标本 ${eco.specCount} 件 · 现金 ¥${eco.money.toLocaleString('zh-CN')}`;
+    this.shelfCountEl.textContent = `${eco.specCount}/${eco.shelfSlots}`;
+    this.statEl.textContent = `仓库 ${eco.fishLog.length}/${eco.logCap} 条 · 标本 ${eco.specCount} 件 · 现金 ¥${eco.money.toLocaleString('zh-CN')}`;
 
+    // 多选时列表里出现勾选框；已经卖不掉的（标本）点不动，直接在这里挡
+    const sellable = eco.fishLog.filter((f) => !f.spec);
+    const sellAllSum = sellable.reduce((n, f) => n + f.value, 0);
+    const pickedSum = eco.fishLog.reduce((n, f) => (this.marks.has(f.uid) && !f.spec ? n + f.value : n), 0);
+    const pickBtn = this.toolsEl.querySelector('#wh-pick') as HTMLButtonElement;
+    const selBtn = this.toolsEl.querySelector('#wh-sell-sel') as HTMLButtonElement;
+    const allBtn = this.toolsEl.querySelector('#wh-sell-all') as HTMLButtonElement;
+    pickBtn.textContent = this.picking ? '退出多选' : '多选';
+    pickBtn.classList.toggle('default', this.picking);
+    selBtn.hidden = !this.picking;
+    selBtn.disabled = this.marks.size === 0;
+    selBtn.textContent = this.marks.size
+      ? `卖出选中 ${this.marks.size} 条 · ¥${pickedSum.toLocaleString('zh-CN')}`
+      : '卖出选中';
+    allBtn.disabled = sellable.length === 0;
+    allBtn.textContent = sellable.length ? `一键出售 ¥${sellAllSum.toLocaleString('zh-CN')}` : '一键出售';
+
+    this.listEl.classList.toggle('picking', this.picking);
     this.listEl.innerHTML = eco.fishLog.length
       ? eco.fishLog
           .map(
-            (f) => `<li class="wh-row" data-uid="${f.uid}">
+            (f) => `<li class="wh-row${this.marks.has(f.uid) ? ' picked' : ''}${f.spec ? ' is-spec' : ''}" data-uid="${f.uid}">
+              ${this.picking ? `<span class="wh-check${this.marks.has(f.uid) ? ' on' : ''}">${f.spec ? '—' : ''}</span>` : ''}
               <span class="wh-thumb" style="background-image:url(${fishImg(f)});filter:${fishFilter(f)}"></span>
               <span class="wh-main">
                 <b>${f.name}</b>
@@ -231,10 +317,10 @@ export class Warehouse {
             </li>`,
           )
           .join('')
-      : '<li class="wh-empty">仓库还是空的。钓上来的鱼都会记在这里，卖鱼不会清掉。</li>';
+      : '<li class="wh-empty">仓库还是空的。回港时点「存入仓库」，钓到的鱼才会留在这里。</li>';
 
     const slots: string[] = [];
-    for (let i = 0; i < SHELF_SLOTS; i++) {
+    for (let i = 0; i < eco.shelfSlots; i++) {
       const uid = eco.shelf[i];
       const f = uid === null ? null : eco.fishLog.find((x) => x.uid === uid) ?? null;
       slots.push(
@@ -298,6 +384,9 @@ export class Warehouse {
                 can.ok ? `制作标本 · ¥${cost.toLocaleString('zh-CN')}` : can.why
               }</button>`
         }
+        <button data-act="sell" data-uid="${f.uid}" ${isSpec ? 'disabled' : ''}>${
+          isSpec ? '标本不卖' : `卖出这条 · ¥${f.value.toLocaleString('zh-CN')}`
+        }</button>
       </div>
     `;
     this.detail.hidden = false;

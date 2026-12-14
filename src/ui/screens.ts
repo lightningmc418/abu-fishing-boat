@@ -25,6 +25,8 @@ interface Deps {
   time: { day: number; phase: DayPhase; clock: string; weather: Weather };
   onStart: () => void;
   onSell: () => void;
+  /** 冰舱整舱存入仓库（不换钱） */
+  onStore: () => void;
   onOpenHelp: () => void;
   /** 饵/装备变化后通知甲板与状态机 */
   onLures: () => void;
@@ -81,7 +83,11 @@ export class Screens {
               <h4>冰舱 <span id="port-cap" class="port-dim">0/12</span></h4>
               <ul class="port-hold" id="port-hold"></ul>
               <div class="port-sum" id="port-sum">空舱</div>
-              <button id="port-sell" class="port-wide">卸货结算</button>
+              <div class="port-actions">
+                <button id="port-store" class="port-wide">存入仓库</button>
+                <button id="port-sell" class="port-wide">卸货结算</button>
+              </div>
+              <p class="port-store-line" id="port-store-line">仓库 0/48 条 · 展示栏 0/8</p>
               <h4 class="port-sub-h" id="market-title">本时段行情</h4>
               <ul class="port-market" id="port-market"></ul>
             </section>
@@ -89,7 +95,7 @@ export class Screens {
               <div class="level-box">
                 <div class="level-head"><b>捕鱼等级 <span id="level-num">Lv.1</span></b><span id="level-xp">0 / 80</span></div>
                 <div class="level-bar"><i id="level-fill" style="width:0%"></i></div>
-                <p class="level-note">每级略微提高稀有鱼与巨物概率；钓到新鱼种有额外经验。</p>
+                <p class="level-note">每级略提稀有鱼与巨物概率，并把 <b>仓库容量 +8 条</b>；每 3 级再 +2 个展示格。</p>
               </div>
 
               <div class="shop-tabs">
@@ -141,7 +147,7 @@ export class Screens {
             <li><b>是什么</b><span>第一人称渔船钓鱼 + 轻经营。低多边形海面、Aero 玻璃界面，鱼和饵都是程序化展开的。</span></li>
             <li><b>鱼</b><span>26 科 × 48 种 = 1248 种。体重、体长、鱼龄、稀有度、活跃时段与天气各不相同，同一条鱼每次读档都一样。</span></li>
             <li><b>饵</b><span>12 类 × 24 规格 = 288 种。一次出海只能带 4 种，回港才换；海上点饵盒只是在这 4 只之间轮换。</span></li>
-            <li><b>一天</b><span>15 分钟。晨昏、日月、天气链和鱼价都跟着走；钓到的鱼进冰舱，也进仓库台账，可以做成标本摆出来。</span></li>
+            <li><b>一天</b><span>15 分钟。晨昏、日月、天气链和鱼价都跟着走；钓到的鱼进冰舱，回港能卖钱、也能存进仓库留着，做成标本摆出来。</span></li>
             <li><b>技术</b><span>three.js · TypeScript · Vite · 7.css。鱼侧视图由 <code>tools/fish-tex.py</code> 生成 6 套花纹变体。</span></li>
             <li><b>操作</b><span id="about-ops">左键蓄力抛竿，咬钩点一下，搏斗按住收线；右键拖动或 <kbd>A</kbd>/<kbd>D</kbd> 环视，手机两指拖视角。</span></li>
             <li><b>许可</b><span>代码以 MIT 许可发布；素材说明见仓库 README。</span></li>
@@ -169,7 +175,16 @@ export class Screens {
 
     /* 仓库 / 成就：两个独立窗口，挂在同一个 host 里。
      * 它们不接管 mode —— 从主页、回港都能开，关掉之后回到原来那一屏。 */
-    this.warehouse = new Warehouse({ host, economy: deps.economy, hud: deps.hud });
+    this.warehouse = new Warehouse({
+      host,
+      economy: deps.economy,
+      hud: deps.hud,
+      // 仓库里卖鱼：HUD 现金/状态栏都得跟着变，回港面板也一样
+      onSold: () => {
+        deps.hud.updateHold(deps.economy.hold, deps.economy.capacity, deps.economy.money);
+        if (this.mode === 'port') this.refresh();
+      },
+    });
     this.achv = new Achievements({ host, economy: deps.economy });
 
     (host.querySelector('#home-start') as HTMLButtonElement).addEventListener('click', () => {
@@ -208,6 +223,11 @@ export class Screens {
     (host.querySelector('#port-sell') as HTMLButtonElement).addEventListener('click', () => {
       if (!deps.economy.hold.length) return;
       deps.onSell();
+      this.refresh();
+    });
+    (host.querySelector('#port-store') as HTMLButtonElement).addEventListener('click', () => {
+      if (!deps.economy.hold.length) return;
+      deps.onStore();
       this.refresh();
     });
     (host.querySelector('#port-win') as HTMLElement).addEventListener('click', (e) => {
@@ -391,7 +411,7 @@ export class Screens {
     const lv = levelFromXp(eco.xp);
     const q = (sel: string) => this.el.querySelector(sel) as HTMLElement;
 
-    q('#home-meta').textContent = `现金 ${money} · 冰舱 ${hold.length}/${eco.capacity} · 仓库 ${eco.fishLog.length} 条 · Lv.${lv.level}`;
+    q('#home-meta').textContent = `现金 ${money} · 冰舱 ${hold.length}/${eco.capacity} · 仓库 ${eco.fishLog.length}/${eco.logCap} 条 · Lv.${lv.level}`;
     q('#home-clock').textContent = `${this.deps.time.clock} · ${WEATHER_CN[this.deps.time.weather]} · 第 ${this.deps.time.day} 天`;
     q('#home-stamp').textContent = eco.achievements.length ? `成就 ${eco.achievements.length}/${ACHIEVEMENTS.length}` : '准备出航';
 
@@ -420,6 +440,11 @@ export class Screens {
     const sell = q('#port-sell') as HTMLButtonElement;
     sell.disabled = hold.length === 0;
     sell.textContent = hold.length ? `卸货结算 ¥${total.toLocaleString('zh-CN')}` : '无货可卸';
+    const store = q('#port-store') as HTMLButtonElement;
+    const free = this.deps.economy.logFree;
+    store.disabled = hold.length === 0 || free === 0;
+    store.textContent = hold.length ? `存入仓库${free < hold.length ? `（余 ${free} 位）` : ''}` : '存入仓库';
+    q('#port-store-line').textContent = `仓库 ${this.deps.economy.fishLog.length}/${this.deps.economy.logCap} 条 · 展示栏 ${this.deps.economy.specCount}/${this.deps.economy.shelfSlots} 格`;
 
     // 行情：这一时段最贵、且**现在真的会咬**的五种
     q('#market-title').textContent = `${this.deps.time.phase === 'night' ? '夜航' : this.deps.time.phase === 'dusk' ? '黄昏' : this.deps.time.phase === 'dawn' ? '清晨' : '白天'}行情`;

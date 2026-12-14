@@ -209,6 +209,16 @@ if (deckIssues.length) {
 /* ---------------- 钓组与玩法 ---------------- */
 const sfx = new Sfx();
 const economy = new Economy();
+// ?reset=1：截图/自检前清档（无头浏览器 profile 会留着 localStorage，不清就叠着跑）
+if (new URLSearchParams(location.search).get('reset') === '1') {
+  try {
+    for (const k of ['abu-boat-save-v4', 'abu-boat-save-v3', 'abu-boat-save-v1', 'abu-boat-lure-v1']) {
+      localStorage.removeItem(k);
+    }
+  } catch {
+    /* 隐私模式：静默 */
+  }
+}
 economy.load();
 
 const rig = new RodRig(scene, camera);
@@ -226,7 +236,7 @@ const game = new FishingGame(rig, camera, {
     const gain = economy.add(info, { night: time.phase === 'night', rain: time.weather === 'rain' });
     hud.updateHold(economy.hold, economy.capacity, economy.money);
     if (economy.level.level > before) {
-      hud.toast(`捕鱼等级 Lv.${economy.level.level}`);
+      hud.toast(`捕鱼等级 Lv.${economy.level.level} · 仓库 ${economy.logCap} 条`);
       sfx.landed();
     } else if (gain > 0) {
       hud.toast(`+${gain} 经验 · ${info.species.rarity}`);
@@ -310,6 +320,16 @@ const screens = new Screens({
     if (count > 0) {
       sfx.landed();
       hud.toast(`卸货 ${count} 条 · ¥${total.toLocaleString('zh-CN')}`);
+    }
+  },
+  // 冰舱整舱存进仓库：不换钱，但鱼留下来了（以后能卖、能做标本）
+  onStore: () => {
+    const { moved, left, value } = economy.storeAll();
+    hud.updateHold(economy.hold, economy.capacity, economy.money);
+    if (moved > 0) {
+      sfx.landed();
+      const tail = left ? ` · 仓库满了，${left} 条还在冰舱` : '';
+      hud.toast(`存入 ${moved} 条 · 估值 ¥${value.toLocaleString('zh-CN')}${tail}`);
     }
   },
   onOpenHelp: () => hud.openHelp(),
@@ -434,8 +454,7 @@ function runSelfTest() {
 
 // ?demo=hold 预填冰舱 + 仓库 + 两件标本，用来核对面板排版
 if (query.get('demo') === 'hold') {
-  const filled: [number, number][] = [[0, 1.8], [1, 0.62], [3, 2.4], [5, 1.1], [6, 12.6], [9, 3.4], [12, 0.42]];
-  for (const [i, mass] of filled) {
+  const catchOne = (i: number, mass: number) => {
     const sp = SPECIES[(i * 37 + 5) % SPECIES.length];
     const m = measure(sp, mass);
     economy.add({
@@ -447,7 +466,14 @@ if (query.get('demo') === 'hold') {
       ageY: m.ageY,
       grade: m.grade,
     });
+  };
+  // 先钓满三舱（每舱 12 条）存进仓库，再钓 6 条留在冰舱里：两块面板都要有东西。
+  // 冰舱容量 12 之后，一舱一存才是"存仓库"的真实用法，一口气加 36 条只会溢出。
+  for (let round = 0; round < 3; round++) {
+    for (let n = 0; n < 12; n++) catchOne(round * 12 + n, 0.4 + ((n * 7 + round) % 19) / 3);
+    economy.storeAll();
   }
+  for (let n = 0; n < 6; n++) catchOne(n + 36, 0.9 + ((n * 11) % 13) / 2);
   // 挑两条做成标本，仓库里才有东西可看（钱给够，不然 canSpecimen 会拦）
   economy.money = Math.max(economy.money, 4000);
   for (const f of economy.fishLog.slice(0, 2)) economy.makeSpecimen(f.uid);

@@ -164,8 +164,8 @@ export function createHud(): Hud {
           }
           <li><b>点甲板上的东西</b>：换饵、开冷藏箱看渔获、打水冲甲板……</li>
           <li><b>饵盒</b>：海上点它只在<b>已装备的 4 只饵</b>之间轮换；换哪 4 只，要回港在商店的饵盒页配</li>
-          <li><b>回港</b>：卸货换钱，在商店买鱼饵、扩饵盒；<b>仓库</b>里能看钓过的每条鱼</li>
-          <li><b>仓库与标本</b>：点一条鱼看体重/体长/鱼龄/规格，能花钱做成标本，标本摆在展示栏，可拖动换位</li>
+          <li><b>回港</b>：<b>卸货结算</b>换钱，或<b>整舱存入仓库</b>留着以后卖/做标本；商店买鱼饵、扩饵盒</li>
+          <li><b>仓库</b>：一键出售、或多选打勾卖几条；点开一条能看体重/体长/鱼龄，也能花钱做成标本摆展示栏</li>
           <li><b>时间与天气</b>：一天 15 分钟，黄昏和雨天的鱼口、鱼价都不一样</li>
         </ul>
       </div>
@@ -351,7 +351,7 @@ export function createHud(): Hud {
       } else {
         holdStat.textContent = '空舱';
       }
-      holdSell.textContent = hold.length ? `回港 · 卸货 / 商店` : '回港 · 商店';
+      holdSell.textContent = hold.length ? `回港 · 卸货 / 存货` : '回港 · 商店';
 
       // 列表只在内容变化时重建：这段 DOM 每帧重排会拖慢主循环
       const sig = hold.map((f) => `${f.id}${f.mass.toFixed(2)}`).join('|');

@@ -5,13 +5,15 @@ import { LURES, STARTER_LURES, lureById } from '../fishing/lures';
  * 存档与所有"横跨一趟出海"的状态：钱、冰舱、**仓库**、等级、饵库、成就、统计。
  *
  * 三件容器，各管一件事，不要混：
- *   hold    冰舱：这一趟带回来的鱼，回港能卖（满 12 条就装不下）
- *   fishLog 仓库：**所有**钓到过的鱼，一条一条留着，可以拿来做标本
- *   shelf   展示栏：8 个格子，摆做好的标本（可拖动换位）
+ *   hold    冰舱：这一趟带回来的鱼，满 12 条装不下
+ *   fishLog 仓库：**真正存下来的鱼**——只有回港"存入仓库"才进来，
+ *           可以卖出换钱（卖一条少一条），也可以做成标本
+ *   shelf   展示栏：摆做好的标本（可拖动换位），格数随等级长
  *
- * 之前只有 hold：鱼一卖就消失了，玩家没有任何"收藏"的东西。
- * 现在卖鱼只清 hold，fishLog 不动——所以卖完回港还能打开仓库
- * 看见"我钓过什么"，标本也是从这里取。
+ * 上一版 fishLog 是"钓到过什么"的台账，钓上来就自动记一笔、卖鱼也不删，
+ * 于是"仓库"里全是卖掉的鱼，存与不存没有区别。现在它是库存：
+ * 回港两条路——「卸货结算」换钱（鱼没了）、「存入仓库」留着（以后能卖能展）。
+ * 图鉴/成就走 stats.speciesCaught，和库存无关，卖光了也不掉进度。
  */
 export interface StoredFish {
   /** 仓库内唯一号（标本摆位、详情窗都用它） */
@@ -50,10 +52,20 @@ export interface Stats {
 }
 
 export const EQUIP_MAX = 4;
-/** 展示栏格数：2 行 × 4 + 一层底座 */
+/** 展示栏基础格数（2 行 × 4 + 一层底座），升级后每 3 级 +2 格 */
 export const SHELF_SLOTS = 8;
-/** 仓库最多留多少条记录（超了丢最旧的未做标本的） */
-const LOG_CAP = 96;
+/** 仓库基础容量，之后每级 +8 条 */
+export const LOG_BASE = 48;
+
+/** 仓库容量（条）：Lv.1 = 48，Lv.7 = 96，一路涨 */
+export function logCapFor(level: number): number {
+  return LOG_BASE + (Math.max(1, level) - 1) * 8;
+}
+
+/** 展示栏格数：Lv.1 = 8，Lv.4 = 10，Lv.7 = 12，Lv.10 = 14… */
+export function shelfSlotsFor(level: number): number {
+  return SHELF_SLOTS + Math.floor((Math.max(1, level) - 1) / 3) * 2;
+}
 
 const BOX_COSTS = [0, 400, 1200, 3000, 6400];
 const BOX_CAPS = [8, 14, 22, 32, 48];
@@ -126,7 +138,12 @@ export class Economy {
   }
 
   get logCap() {
-    return LOG_CAP;
+    return logCapFor(this.level.level);
+  }
+
+  /** 展示栏格数（随等级长） */
+  get shelfSlots() {
+    return shelfSlotsFor(this.level.level);
   }
 
   /** 展示栏上已摆的标本数 */
@@ -207,11 +224,9 @@ export class Economy {
       ageY: info.ageY,
       grade: info.grade,
     };
-    // 冰舱满的时候鱼进不了冰舱，但**仓库照样记一笔**：
-    // 仓库是"我钓到过什么"的台账，不是运货单。否则满了之后
-    // 连图鉴和成就都不动，"钓上来却什么都没发生"。
+    // 冰舱满了这条就放回海里：容量上限要在"下一次抛竿"那一刻起作用，
+    // 而不是偷偷让它掉进仓库。仓库只收"玩家自己决定存下"的鱼。
     if (room) this.hold.push(fish);
-    this.log(fish);
     const first = !this.stats.speciesCaught.includes(sp.id);
     if (first) this.stats.speciesCaught.push(sp.id);
     this.stats.catches += 1;
@@ -223,17 +238,24 @@ export class Economy {
     if (env?.rain) this.stats.rainCatches += 1;
     const gain = Math.round(sp.xp * (first ? 1.6 : 1));
     this.xp += gain;
+    // 升级会加仓库容量与展示栏格数：数组也要跟着长，否则新格子点不到
+    this.syncShelf();
+    this.trimLog();
     this.save();
     return gain;
   }
 
+  /** 展示栏数组补齐到当前等级应有的格数（只长不缩） */
+  private syncShelf() {
+    while (this.shelf.length < this.shelfSlots) this.shelf.push(null);
+  }
+
   /**
-   * 入库。仓库是"台账"，卖鱼不动它；超过上限时先丢最旧的**没做标本**的鱼
-   * （标本永远留着——那是花了钱做出来的展示品）。
+   * 仓库容量兜底：理论上存不进来，但等级/改档之后老存档可能超。
+   * 超了先丢最旧的**没做标本**的鱼，标本永远留着。
    */
-  private log(fish: StoredFish) {
-    this.fishLog.unshift(fish);
-    while (this.fishLog.length > LOG_CAP) {
+  private trimLog() {
+    while (this.fishLog.length > this.logCap) {
       let idx = -1;
       for (let i = this.fishLog.length - 1; i >= 0; i--) {
         if (!this.fishLog[i].spec) {
@@ -244,6 +266,56 @@ export class Economy {
       if (idx < 0) break;
       this.fishLog.splice(idx, 1);
     }
+  }
+
+  /** 冰舱 → 仓库（不换钱）。装不下的留在冰舱里 */
+  storeAll(): { moved: number; left: number; value: number } {
+    let moved = 0;
+    let value = 0;
+    while (this.hold.length && this.fishLog.length < this.logCap) {
+      const f = this.hold.shift()!;
+      // unshift + 逐条前移 = 存进去的顺序仍然是"最新在上"
+      this.fishLog.unshift(f);
+      value += f.value;
+      moved++;
+    }
+    if (moved) this.save();
+    return { moved, left: this.hold.length, value };
+  }
+
+  /** 仓库里还能不能再存 */
+  get logFree() {
+    return Math.max(0, this.logCap - this.fishLog.length);
+  }
+
+  /**
+   * 卖仓库里的鱼：卖一条少一条（标本不卖——那是摆出来的展示品）。
+   * 返回实际卖掉的条数/金额。
+   */
+  sellStored(uids: number[]): { total: number; count: number } {
+    const want = new Set(uids);
+    const keep: StoredFish[] = [];
+    let total = 0;
+    let count = 0;
+    for (const f of this.fishLog) {
+      if (want.has(f.uid) && !f.spec) {
+        total += f.value;
+        count++;
+      } else {
+        keep.push(f);
+      }
+    }
+    if (!count) return { total: 0, count: 0 };
+    this.fishLog = keep;
+    this.money += total;
+    this.stats.soldValue += total;
+    this.save();
+    return { total, count };
+  }
+
+  /** 一键出售：仓库里所有没做标本的鱼 */
+  sellAllStored(): { total: number; count: number } {
+    return this.sellStored(this.fishLog.filter((f) => !f.spec).map((f) => f.uid));
   }
 
   sellAll(): { total: number; count: number } {
@@ -264,7 +336,7 @@ export class Economy {
     const cost = f ? specimenCost(f) : 0;
     if (!f) return { ok: false, cost, why: '仓库里没有这条鱼' };
     if (f.spec) return { ok: false, cost, why: '已经做成标本了' };
-    if (this.specCount >= SHELF_SLOTS) return { ok: false, cost, why: '展示栏满了，先取下一件' };
+    if (this.specCount >= this.shelfSlots) return { ok: false, cost, why: '展示栏满了，先取下一件' };
     if (this.money < cost) return { ok: false, cost, why: `现金不够（¥${cost.toLocaleString('zh-CN')}）` };
     return { ok: true, cost, why: '' };
   }
@@ -295,7 +367,7 @@ export class Economy {
   /** 摆放：把某格拖到另一格（两格互换，空格就是挪过去） */
   moveSpecimen(from: number, to: number): boolean {
     if (from === to) return false;
-    if (from < 0 || to < 0 || from >= SHELF_SLOTS || to >= SHELF_SLOTS) return false;
+    if (from < 0 || to < 0 || from >= this.shelfSlots || to >= this.shelfSlots) return false;
     const a = this.shelf[from];
     if (a === null) return false;
     this.shelf[from] = this.shelf[to];
@@ -380,19 +452,21 @@ export class Economy {
       for (const f of this.hold) fix(f);
       // v3 没有仓库：至少把冰舱里那几条先当成历史
       const logRaw = Array.isArray(d.log) ? d.log : this.hold.slice();
-      this.fishLog = logRaw.slice(0, LOG_CAP);
+      this.fishLog = logRaw.slice(0, this.logCap);
       for (const f of this.fishLog) fix(f);
       this.uidSeq = Math.max(seq, ...this.fishLog.map((f) => f.uid + 1), ...this.hold.map((f) => f.uid + 1), 1);
 
       const uidSet = new Set(this.fishLog.map((f) => f.uid));
-      const shelf = new Array<number | null>(SHELF_SLOTS).fill(null);
+      const shelf = new Array<number | null>(this.shelfSlots).fill(null);
       if (Array.isArray(d.shelf)) {
-        for (let i = 0; i < SHELF_SLOTS; i++) {
+        for (let i = 0; i < this.shelfSlots; i++) {
           const u = d.shelf[i];
           if (typeof u === 'number' && uidSet.has(u)) shelf[i] = u;
         }
       }
       this.shelf = shelf;
+      // 老存档按当时的等级重建展示栏：等级涨过之后，新格子要补 null
+      this.syncShelf();
       for (const u of shelf) {
         const f = u === null ? null : this.fishLog.find((x) => x.uid === u);
         if (f) f.spec = true;
