@@ -132,8 +132,9 @@ export function sampleLook(time: GameTime, out: Look): Look {
   out.fog.copy(out.skyHorizon);
 
   // 云 / 雨把整片天压灰、压暗：不是加一层灰，而是**去饱和 + 降亮**，
-  // 否则会变成贴了一张灰纸
-  const wet = time.weather === 'rain' ? 0.82 : time.weather === 'cloudy' ? 0.34 : 0;
+  // 否则会变成贴了一张灰纸。wet 是 GameTime 平滑过的值（0~0.82），
+  // 切天气时跟着时间慢慢变，不跳帧
+  const wet = time.wet;
   out.skyTop.lerp(c(0x46545f), wet * 0.62).multiplyScalar(1 - wet * 0.26);
   out.skyMid.lerp(c(0x76848c), wet * 0.60).multiplyScalar(1 - wet * 0.22);
   out.skyHorizon.lerp(c(0xa2aeb2), wet * 0.48).multiplyScalar(1 - wet * 0.12);
@@ -183,7 +184,7 @@ export function sampleLook(time: GameTime, out: Look): Look {
     out.lightDir.copy(out.moonDir);
     if (out.lightDir.y < 0.08) out.lightDir.y = 0.08;
     out.lightDir.normalize();
-    out.stars = THREE.MathUtils.clamp((-sunUp - 0.16) * 4.2, 0, 1) * (time.weather === 'clear' ? 1 : time.weather === 'cloudy' ? 0.3 : 0);
+    out.stars = THREE.MathUtils.clamp((-sunUp - 0.16) * 4.2, 0, 1) * THREE.MathUtils.clamp(1 - wet * 2.2, 0, 1);
     out.lightColor.setHex(0x9db8dc);
     out.lightIntensity = 0.20 * (1 - wet * 0.5);
   } else {

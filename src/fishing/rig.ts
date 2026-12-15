@@ -53,6 +53,24 @@ export class RodRig {
   private catchT = 0;
   private catchLen = 0.4;
   private catchLine: THREE.Mesh | null = null;
+  /* 上鱼交接：从"搏斗时贴在水面的那条"无缝过渡到"挂在竿梢的这条"。
+   * 之前 land() 永远新建一条鱼，搏斗全程画面里只有浮标——鱼直到
+   * 拉完杆才凭空出现。现在搏斗一开始就有鱼，land 只是把同一条鱼接过去。 */
+  private catchBlend = 1;
+  private readonly catchFromPos = new THREE.Vector3();
+  private readonly catchFromQuat = new THREE.Quaternion();
+  private readonly catchTargetPos = new THREE.Vector3();
+  private readonly catchTargetQuat = new THREE.Quaternion();
+  private readonly catchEuler = new THREE.Euler();
+
+  /** 搏斗阶段：浮标旁贴水面挣扎的鱼（被 land 接管后置空） */
+  private fightFish: THREE.Group | null = null;
+  private fightT = 0;
+  private fightLen = 0.4;
+  /** 搏斗里的鱼放大 1.45 倍：8.8m 外的真尺寸只有二十来像素，
+   *  玩家根本看不出"鱼还在钩上"。上鱼时再平滑缩回正常大小 */
+  private static readonly FIGHT_SCALE = 1.45;
+  private catchFromScale = 1;
 
   constructor(private readonly scene: THREE.Scene, camera: THREE.Camera) {
     /* ---------------- 竿 ---------------- */
@@ -534,20 +552,9 @@ export class RodRig {
     this.float.rotation.set(hz * 0.55, 0, -hx * 0.55);
   }
 
-  /**
-   * 上鱼：把一条**真的 3D 鱼**挂在竿梢下面，并且一直在挣扎。
-   *
-   * 之前"landed"只是把竿挑高 + 弹卡片：玩家看到的是一条空线，
-   * 鱼只存在于 UI 里。这里直接按鱼种建模型（同款照片皮），
-   * 头朝上挂在钩子上，尾巴那侧因为整体旋转一直在抖。
-   */
-  hangCatch(sp: Species, mass: number) {
-    this.clearCatch();
-    // 巨物也会把画面塞满，所以压到 0.74 封顶：钓上 50kg 的鱼时
-    // 屏幕上是一条"提得起来的大鱼"，而不是一块挡住半屏的黑幕
-    const len = THREE.MathUtils.clamp(0.20 + Math.sqrt(Math.max(0.05, mass)) * 0.085, 0.24, 0.74);
-    this.catchLen = len;
-    const fish = createFish({
+  /** 按鱼种 + 体重建一条 3D 鱼（搏斗与挂鱼共用） */
+  private makeCatchFish(sp: Species, mass: number, len: number): THREE.Group {
+    return createFish({
       species: sp.art,
       tint: sp.color,
       length: len,
@@ -560,10 +567,144 @@ export class RodRig {
       pattern: sp.pattern,
       seed: (sp.name.length * 7 + Math.round(mass * 10)) % 29,
     });
+  }
+
+  private static fishLen(mass: number): number {
+    // 巨物也会把画面塞满，所以压到 0.74 封顶：钓上 50kg 的鱼时
+    // 屏幕上是一条"提得起来的大鱼"，而不是一块挡住半屏的黑幕
+    return THREE.MathUtils.clamp(0.20 + Math.sqrt(Math.max(0.05, mass)) * 0.085, 0.24, 0.74);
+  }
+
+  private disposeFish(fish: THREE.Group) {
+    this.scene.remove(fish);
+    fish.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
+      else mat?.dispose();
+    });
+  }
+
+  private disposeCatch() {
+    if (this.catchLine) {
+      this.scene.remove(this.catchLine);
+      this.catchLine.geometry.dispose();
+      (this.catchLine.material as THREE.Material).dispose();
+      this.catchLine = null;
+    }
+    if (!this.catchFish) return;
+    this.disposeFish(this.catchFish);
+    this.catchFish = null;
+  }
+
+  /**
+   * 搏斗开始（抬竿中鱼）：把鱼摆到浮标旁边。
+   *
+   * 之前只有 land() 才建鱼——整个搏斗过程只有浮标和线，鱼"消失",
+   * 拉完杆才挂在竿梢冒出来。现在抬竿的一刻鱼就在水面挣，一直跟到手里。
+   */
+  setFightFish(sp: Species, mass: number) {
+    this.clearCatch();
+    const baseLen = RodRig.fishLen(mass);
+    const fish = this.makeCatchFish(sp, mass, baseLen);
+    fish.scale.setScalar(RodRig.FIGHT_SCALE);
+    fish.name = 'fight-fish';
+    this.fightFish = fish;
+    this.fightLen = baseLen * RodRig.FIGHT_SCALE;
+    this.fightT = 0;
+    const f = this.float.position;
+    fish.position.set(f.x, f.y + this.fightLen * 0.05, f.z);
+    this.scene.add(fish);
+  }
+
+  /**
+   * 搏斗每帧：鱼贴着浮标在浪面上挣扎；收线越紧、张力越大，摆得越凶。
+   * 最后 14% 收线（progress > .86）浮标被提向竿尖，鱼也跟着离水，
+   * 姿态从"横着游"渐变到"竖着挂"——land() 接管时就不会跳一下。
+   */
+  updateFightFish(dt: number, progress: number, reeling: boolean, tension: number) {
+    const f = this.fightFish;
+    if (!f) return;
+    this.fightT += dt;
+    const t = this.fightT;
+    const L = this.fightLen;
+    const fp = this.float.position;
+    const thrash = 0.55 + Math.min(1, Math.max(0, tension)) * 0.8 + (reeling ? 0.35 : 0);
+
+    // 鱼头方向：先朝向船（镜头），再侧过约 50°——正对着看是一条线，
+    // 侧着才看得清花纹和体形；再叠一段横向挣扎的摆动
+    const dist = Math.hypot(fp.x, fp.z) || 1;
+    const faceBoat = Math.atan2(fp.z / dist, -fp.x / dist);
+    const yaw = faceBoat + 0.95 + Math.sin(t * 2.3) * 0.24 + Math.sin(t * 9.5) * 0.42 * thrash;
+
+    // 浮标是 surface - FLOAT_DRAFT，反过来求水面高度。
+    // 鱼身要"跃出水面"：贴着水面只露一条背脊，从俯视机位看是根细线。
+    // 抬到水面上方一点，再叠一段 0~0.55 倍体长的抛物线跃起——
+    // 钩上的鱼甩头、翻腹、跃出水花，才是玩家在拉杆时看得见的东西
+    const surfaceY = fp.y + FLOAT_DRAFT;
+    const leap = Math.pow(Math.max(0, Math.sin(t * 3.3 + 0.5)), 1.6) * L * 0.55;
+    const mouthX = fp.x + Math.sin(t * 5.3) * L * 0.05;
+    const mouthZ = fp.z + Math.cos(t * 4.7) * L * 0.05;
+    // 嘴在浮标下方，鱼身沿 -头方向伸展，嘴不离钩
+    const cx = mouthX - Math.cos(yaw) * L * 0.42;
+    const cz = mouthZ + Math.sin(yaw) * L * 0.42;
+    const cy = surfaceY + L * 0.12 + leap + Math.sin(t * 8.4) * L * 0.05 * thrash;
+
+    const roll = Math.sin(t * 11.3) * 0.5 * thrash;
+    const pitch = Math.sin(t * 6.1 + 0.4) * 0.18 * thrash;
+
+    const lift = progress > 0.86 ? Math.min(1, (progress - 0.86) / 0.14) : 0;
+    const e = lift * lift * (3 - 2 * lift);
+
+    if (e > 0) {
+      // 离水后靠近"挂在竿梢"的姿态
+      const hx = fp.x + Math.sin(t * 6.2) * 0.03;
+      const hy = fp.y - L * 0.46 + Math.sin(t * 8.4) * L * 0.03;
+      const hz = fp.z + Math.cos(t * 5.1) * 0.025;
+      f.position.set(
+        THREE.MathUtils.lerp(cx, hx, e),
+        THREE.MathUtils.lerp(cy, hy, e),
+        THREE.MathUtils.lerp(cz, hz, e),
+      );
+      f.rotation.set(
+        THREE.MathUtils.lerp(roll, Math.sin(t * 7.6) * 0.26, e),
+        THREE.MathUtils.lerp(yaw, -0.9 + Math.sin(t * 3.1) * 0.22, e),
+        THREE.MathUtils.lerp(pitch, Math.PI / 2 + Math.sin(t * 10.5) * 0.34 + Math.sin(t * 3.7) * 0.1, e),
+      );
+    } else {
+      f.position.set(cx, cy, cz);
+      f.rotation.set(roll, yaw, pitch);
+    }
+  }
+
+  /** 上鱼：把一条**真的 3D 鱼**挂在竿梢下面，并且一直在挣扎。 */
+  hangCatch(sp: Species, mass: number) {
+    const adopted = this.fightFish;
+    this.fightFish = null;
+    // 清掉可能残留的旧挂鱼/钩线（不动正要接管的 fightFish）
+    this.disposeCatch();
+
+    let fish: THREE.Group;
+    let len: number;
+    if (adopted) {
+      fish = adopted;
+      len = RodRig.fishLen(mass);
+      this.catchFromPos.copy(fish.position);
+      this.catchFromQuat.copy(fish.quaternion);
+      this.catchFromScale = fish.scale.x;
+      this.catchBlend = 0;
+    } else {
+      len = RodRig.fishLen(mass);
+      fish = this.makeCatchFish(sp, mass, len);
+      this.catchBlend = 1;
+      this.catchFromScale = 1;
+    }
+    this.catchLen = len;
     fish.name = 'catch-fish';
     this.catchFish = fish;
     this.catchT = 0;
-    this.scene.add(fish);
+    if (!fish.parent) this.scene.add(fish);
 
     // 钩线：从竿梢到鱼嘴。没有这一截，鱼是"飘在竿边上"，不像挂上去的
     this.catchLine = new THREE.Mesh(
@@ -575,22 +716,12 @@ export class RodRig {
   }
 
   clearCatch() {
-    if (this.catchLine) {
-      this.scene.remove(this.catchLine);
-      this.catchLine.geometry.dispose();
-      (this.catchLine.material as THREE.Material).dispose();
-      this.catchLine = null;
+    this.disposeCatch();
+    if (this.fightFish) {
+      this.disposeFish(this.fightFish);
+      this.fightFish = null;
     }
-    if (!this.catchFish) return;
-    this.scene.remove(this.catchFish);
-    this.catchFish.traverse((o) => {
-      const m = o as THREE.Mesh;
-      m.geometry?.dispose();
-      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-      if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
-      else mat?.dispose();
-    });
-    this.catchFish = null;
+    this.catchBlend = 1;
   }
 
   /** 挂在钩上的鱼：整体摆动 + 尾巴方向翻转，读起来是"活蹦乱跳" */
@@ -601,18 +732,31 @@ export class RodRig {
     const t = this.catchT;
     const tip = this.getTipWorld(this.tipWorld);
     const mouthY = tip.y - 0.12;
-    f.position.set(
+    this.catchTargetPos.set(
       tip.x + Math.sin(t * 6.2) * 0.03,
       mouthY - this.catchLen * 0.5 + Math.sin(t * 8.4) * 0.02,
       tip.z + Math.cos(t * 5.1) * 0.025,
     );
     // 头朝上（模型头在 +x，绕 z 转 90°），再叠两种频率的挣扎。
     // yaw 收在 -0.9：侧腹对着镜头，才看得见是哪种鱼（正面看是一条暗片）
-    f.rotation.set(
-      Math.sin(t * 7.6) * 0.26,
-      -0.9 + Math.sin(t * 3.1) * 0.22,
-      Math.PI / 2 + Math.sin(t * 10.5) * 0.34 + Math.sin(t * 3.7) * 0.1,
-    );
+    const rx = Math.sin(t * 7.6) * 0.26;
+    const ry = -0.9 + Math.sin(t * 3.1) * 0.22;
+    const rz = Math.PI / 2 + Math.sin(t * 10.5) * 0.34 + Math.sin(t * 3.7) * 0.1;
+
+    if (this.catchBlend < 1) {
+      // 刚从搏斗里的鱼接手：从它当时的位置/朝向平滑收到竿梢下
+      this.catchBlend = Math.min(1, this.catchBlend + dt / 0.28);
+      const k = this.catchBlend;
+      const e = k * k * (3 - 2 * k);
+      f.position.lerpVectors(this.catchFromPos, this.catchTargetPos, e);
+      this.catchTargetQuat.setFromEuler(this.catchEuler.set(rx, ry, rz));
+      f.quaternion.slerpQuaternions(this.catchFromQuat, this.catchTargetQuat, e);
+      f.scale.setScalar(THREE.MathUtils.lerp(this.catchFromScale, 1, e));
+    } else {
+      f.position.copy(this.catchTargetPos);
+      f.rotation.set(rx, ry, rz);
+      if (f.scale.x !== 1) f.scale.setScalar(1);
+    }
 
     if (this.catchLine) {
       this.idleA.set(tip.x, tip.y, tip.z);

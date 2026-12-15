@@ -407,6 +407,22 @@ body {
   display: none;
 }
 
+/* 宽屏（横屏）：卡片贴在冰舱窗口正上方，右缘对齐，不再压住画面正中。
+   right / bottom 由 hud.ts 的 placeCatch() 按冰舱实时矩形写入；
+   底数只是没有 JS 时的兜底。 */
+#hud-catch.dock {
+  left: auto;
+  top: auto;
+  right: 14px;
+  bottom: 260px;
+  transform: none;
+}
+
+/* 竖屏收起（和冰舱一样用 class：.window 是 flex，[hidden] 会被盖掉） */
+#hud-catch.stow {
+  display: none;
+}
+
 #hud-catch .window-body {
   padding: 9px 10px 10px;
   /* 卡片是"正在展示的东西"，正文不能再透出鱼竿和甲板，
@@ -559,6 +575,39 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* 竖屏收起钓获卡后的还原标签：和冰舱还原按钮同款，放左下角。
+   收起按钮本身只在竖屏出现（宽屏卡片贴冰舱、不挡画面，不需要收）。 */
+#catch-tab {
+  position: absolute;
+  left: 8px;
+  bottom: 32px;
+  max-width: 55vw;
+  min-width: 0;
+  min-height: 22px;
+  padding: 1px 10px;
+  overflow: hidden;
+  font-size: 11px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #14313d;
+  border-color: #7c98a6;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 3px 9px -3px rgba(8, 44, 66, 0.55);
+  pointer-events: auto;
+}
+
+#catch-tab[hidden],
+#catch-hide[hidden] {
+  display: none;
+}
+
+#catch-tab b {
+  font-weight: 700;
+  color: #1d6b2c;
+}
+
 #hud-hold .window-body {
   padding: 6px 8px 7px;
 }
@@ -666,6 +715,7 @@ body {
 #hud.modal #hud-main,
 #hud.modal #hud-hold,
 #hud.modal #hold-tab,
+#hud.modal #catch-tab,
 #hud.modal #hud-tip,
 #hud.modal #hud-toast,
 #hud.modal #deck-tip {
@@ -1029,6 +1079,7 @@ body {
 
 #hud.inspect #hud-toast,
 #hud.inspect #hold-tab,
+#hud.inspect #catch-tab,
 #hud.inspect #deck-tip {
   opacity: 0;
 }

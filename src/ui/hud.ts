@@ -95,6 +95,7 @@ export function createHud(): Hud {
       <div class="title-bar">
         <div class="title-bar-text">上鱼</div>
         <div class="title-bar-controls">
+          <button aria-label="Minimize" id="catch-hide" title="收起钓获卡" hidden></button>
           <button aria-label="Close" id="catch-close"></button>
         </div>
       </div>
@@ -143,6 +144,10 @@ export function createHud(): Hud {
     <!-- 收起后的"任务栏按钮"：竖屏上冰舱正好压在船头，玩家要能一键收起来，
          也得能一键放回来——不然就再也点不到"回港"了 -->
     <button id="hold-tab" hidden>冰舱 <b id="hold-tab-count">0/12</b></button>
+
+    <!-- 竖屏上钓获卡居中会挡画面，和冰舱一样能收起来：
+         收起后左下角留一个还原标签，写字是为了知道收的是哪条鱼 -->
+    <button id="catch-tab" hidden>上鱼 <b id="catch-tab-name">—</b></button>
 
     <div id="hud-toast"></div>
 
@@ -216,6 +221,9 @@ export function createHud(): Hud {
   const catchPrice = $('#catch-price');
   const catchOk = $('#catch-ok') as HTMLButtonElement;
   const catchClose = $('#catch-close') as HTMLButtonElement;
+  const catchHide = $('#catch-hide') as HTMLButtonElement;
+  const catchTab = $('#catch-tab') as HTMLButtonElement;
+  const catchTabName = $('#catch-tab-name');
 
   const holdCount = $('#hold-count');
   const holdMoney = $('#hold-money');
@@ -261,6 +269,67 @@ export function createHud(): Hud {
   let sellCb: (() => void) | null = null;
   holdSell.addEventListener('click', () => sellCb?.());
 
+  /* ---------------- 钓获卡片：摆放 + 竖屏收起 ----------------
+   * 宽屏（>780px，桌面与横屏手机）上卡片不再压画面正中：
+   * 贴到冰舱窗口正上方、右缘对齐；冰舱过高、上面放不下时退到它左侧。
+   * 窄屏（竖屏手机）卡片仍居中——会挡视野，所以给一套和冰舱一样的
+   * 「标题栏 — 收起 / 左下角标签还原」；收起只是藏起来，鱼还挂在钩上，
+   * 点还原继续看，点「收进冰舱」或 × 才算收下这一竿。 */
+  const narrowMq = window.matchMedia('(max-width: 780px)');
+  let catchStowed = false;
+
+  const setCatchStowed = (stowed: boolean) => {
+    // 宽屏上卡片本来就不挡画面，不允许收成一个标签
+    if (stowed && !narrowMq.matches) return;
+    catchStowed = stowed;
+    catchWin.classList.toggle('stow', stowed);
+    catchTab.hidden = !stowed;
+  };
+
+  /** 把卡片摆到冰舱上方（宽屏）；窄屏交回 CSS 居中 */
+  const placeCatch = () => {
+    if (catchWin.hidden) return;
+    if (narrowMq.matches) {
+      catchWin.classList.remove('dock');
+      catchWin.style.right = '';
+      catchWin.style.bottom = '';
+      return;
+    }
+    // 竖屏收起过、转成横屏时自动展开：横屏没有还原标签可用
+    if (catchStowed) setCatchStowed(false);
+    catchWin.classList.add('dock');
+    const anchor = holdWin.classList.contains('stow') ? holdTab : holdWin;
+    const r = anchor.getBoundingClientRect();
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const cardW = catchWin.offsetWidth || 300;
+    const cardH = catchWin.offsetHeight || 200;
+    const gap = 8;
+    const edge = 14;
+    // 优先：冰舱正上方，右缘对齐
+    let right = Math.max(edge, W - r.right);
+    let bottom = H - r.top + gap;
+    if (H - bottom - cardH < edge) {
+      // 上方放不下（矮横屏）：退到冰舱左侧、底边对齐
+      right = W - r.left + gap;
+      bottom = Math.max(edge, H - r.bottom);
+      if (W - right - cardW < edge) right = Math.max(edge, W - cardW - edge);
+    }
+    catchWin.style.right = `${Math.round(right)}px`;
+    catchWin.style.bottom = `${Math.round(bottom)}px`;
+  };
+
+  const syncCatchChrome = () => {
+    catchHide.hidden = !narrowMq.matches;
+    if (!narrowMq.matches) setCatchStowed(false);
+    placeCatch();
+  };
+
+  catchHide.addEventListener('click', () => setCatchStowed(true));
+  catchTab.addEventListener('click', () => setCatchStowed(false));
+  window.addEventListener('resize', syncCatchChrome);
+  narrowMq.addEventListener('change', syncCatchChrome);
+
   /* 冰舱收起 / 放回。
    * 竖屏上它正好压在船头（右下 186px 宽），挡着甲板物件；
    * 收起后留一个"任务栏按钮"在同一个角上，否则连"回港"都点不到了。
@@ -268,16 +337,27 @@ export function createHud(): Hud {
   const setHoldStowed = (stowed: boolean) => {
     holdWin.classList.toggle('stow', stowed);
     holdTab.hidden = !stowed;
+    placeCatch();
   };
   holdHide.addEventListener('click', () => setHoldStowed(true));
   holdTab.addEventListener('click', () => setHoldStowed(false));
   // ?holdhide=1：截图/自检时直接看收起态
   if (new URLSearchParams(location.search).get('holdhide') === '1') setHoldStowed(true);
+  syncCatchChrome();
 
   let holdSig = '';
   let onCloseCb: (() => void) | null = null;
-  const close = () => {
+  /** 把卡片连同收起标签一起收干净（关卡片、结算、?demo 都走这里） */
+  const hideCatchView = () => {
     catchWin.hidden = true;
+    catchStowed = false;
+    catchWin.classList.remove('stow', 'dock');
+    catchWin.style.right = '';
+    catchWin.style.bottom = '';
+    catchTab.hidden = true;
+  };
+  const close = () => {
+    hideCatchView();
     onCloseCb?.();
     onCloseCb = null;
   };
@@ -340,12 +420,17 @@ export function createHud(): Hud {
         ...sp.traits.map((t) => `<li>${t}</li>`),
       ].join('');
       catchPrice.textContent = `¥ ${info.value.toLocaleString('zh-CN')}`;
+      catchTabName.textContent = sp.name;
       catchWin.hidden = false;
+      setCatchStowed(false);
       onCloseCb = onClose;
+      placeCatch();
+      // 字体/图加载完高度可能变一点，下一帧再对一次位置
+      window.requestAnimationFrame(placeCatch);
     },
 
     hideCatch() {
-      catchWin.hidden = true;
+      hideCatchView();
       onCloseCb = null;
     },
 
@@ -369,23 +454,25 @@ export function createHud(): Hud {
 
       // 列表只在内容变化时重建：这段 DOM 每帧重排会拖慢主循环
       const sig = hold.map((f) => `${f.id}${f.mass.toFixed(2)}`).join('|');
-      if (sig === holdSig) return;
-      holdSig = sig;
-
-      if (!hold.length) {
-        holdList.innerHTML = '<li class="hold-empty">空舱，去钓一条</li>';
-        return;
+      if (sig !== holdSig) {
+        holdSig = sig;
+        if (!hold.length) {
+          holdList.innerHTML = '<li class="hold-empty">空舱，去钓一条</li>';
+        } else {
+          holdList.innerHTML = hold
+            .map(
+              (f) => `<li class="hold-item">
+                <span class="hold-chip" style="background-image:url(${fishImg(f)});filter:${fishFilter(f)}"></span>
+                <span class="hold-name">${f.name}</span>
+                <span class="hold-mass">${f.mass.toFixed(2)}kg</span>
+                <span class="hold-val">¥${f.value}</span>
+              </li>`,
+            )
+            .join('');
+        }
       }
-      holdList.innerHTML = hold
-        .map(
-          (f) => `<li class="hold-item">
-            <span class="hold-chip" style="background-image:url(${fishImg(f)});filter:${fishFilter(f)}"></span>
-            <span class="hold-name">${f.name}</span>
-            <span class="hold-mass">${f.mass.toFixed(2)}kg</span>
-            <span class="hold-val">¥${f.value}</span>
-          </li>`,
-        )
-        .join('');
+      // 冰舱高度跟着列表变，贴在它上方的卡片要跟着挪
+      placeCatch();
     },
 
     bindSell(fn: () => void) {

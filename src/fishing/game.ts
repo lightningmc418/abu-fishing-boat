@@ -317,7 +317,10 @@ export class FishingGame {
     this.strokeT = 0;
     this.castT = 0;
     this.released = false;
-    this.castDist = 8 + power * 6;
+    // 10~15m：最弱的抛投也要落在船头轮廓之上的水面里。
+    // 之前 8m 起步，落点正好在船头（第一人称视角下 <7.4m 的水面
+    // 会被船头挡住）——浮标和鱼一收线就"沉"到船后面去了
+    this.castDist = 10 + power * 5;
     this.castDur = 0.5 + this.castDist * 0.022;
 
     this.rig.setFloatVisible(false);
@@ -373,6 +376,8 @@ export class FishingGame {
     this.slack = 0;
     this.reeling = false;
     this.biteFlash = 0;
+    // 抬竿中鱼的一刻鱼就在钩上（贴水面挣扎），不是等拉上来才出现
+    this.rig.setFightFish(this.hooked, this.hookedMass);
   }
 
   /** 玩家关掉钓获卡后回到待机 */
@@ -422,6 +427,7 @@ export class FishingGame {
     if (this.auto) this.autoTimer = 1.5 + Math.random();
     this.autoEscape = 0;
     this.rig.setFloatVisible(false);
+    this.rig.clearCatch();
     // 归位交给 animateRod：phase 变 idle 之后它自己会把姿态追回去。
     // **不要在这里直接赋 pose**——那是一个瞬移，追踪层再平滑也救不了，
     // 而"关卡片时竿突然弹一下"正是这种赋值留下的
@@ -475,10 +481,12 @@ export class FishingGame {
       this.tension = 0.55;
       this.progress = 0.34;
       this.reeling = true;
-      // 无头环境里手指一松（合成 pointerup）就停摇，截图看不出摇臂在转
-      this.reelLock = true;
+      // 不锁摇臂：main 的演示循环会按张力自动 pointerDown/Up 稳住，
+      // 锁住反而只涨不放、一秒内断线，截不到搏斗中段
+      this.reelLock = false;
       this.phase = 'fight';
       this.slack = 0;
+      this.rig.setFightFish(this.hooked, this.hookedMass);
     }
   }
 
@@ -936,9 +944,12 @@ export class FishingGame {
     }
 
     // 浮标被逐渐拉近，进度越高越靠船。
-    // 只拉到 38% 距离就停：再往里就把浮标拽到船底下了——
-    // 这是"收回来穿模"的一半原因（另一半是竿子归位时穿甲板）
-    const k = 1 - this.progress * 0.62;
+    // **最近只到 8.8m**：再往里，浮标和钩上的鱼会落到船头的遮挡区
+    // （第一人称机位下 <7.4m 的水面在船头轮廓之后）——玩家会看到
+    // 线抽进船头、鱼不见了，直到收完杆挂上来才重新出现。
+    // 收线的"近"交给最后 14% 的提离水面来完成：从 8.8m 直接甩到竿梢
+    const kMin = Math.min(1, 8.8 / Math.max(1, this.castDist));
+    const k = Math.max(kMin, 1 - this.progress * 0.62);
     const tx = this.castTo.x * k;
     const tz = this.castTo.z * k;
     this.rig.placeFloatOnWater(tx, tz, time);
@@ -957,6 +968,10 @@ export class FishingGame {
       this.rig.float.position.y += Math.sin(e * Math.PI) * 0.16;
     }
     this.rig.setLineSag(0.02 + Math.max(0, 0.32 - this.tension) * 0.5);
+
+    // 搏斗中鱼一直可见：贴着浮标在浪面上挣扎、随着收线被拖近；
+    // 最后 14% 跟着浮标离水，land() 再把同一条鱼接到竿梢下
+    this.rig.updateFightFish(dt, this.progress, this.reeling, this.tension);
 
     if (this.progress >= 1) this.land();
   }

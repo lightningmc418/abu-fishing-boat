@@ -40,6 +40,7 @@ uniform float uTime;
 uniform float uCloud;
 uniform float uCover;
 uniform float uStorm;
+uniform float uCloudIn;
 uniform float uSunAmt;
 uniform vec3 uSunCol;
 uniform vec3 uCloudCol;
@@ -174,12 +175,12 @@ void main() {
 
   // 雨云盖底下的天：先压成灰（不是晴蓝），缝里才是"亮灰"而非蓝天；
   // 顺带把缝里漏出的日/月晕压住，阵雨天不该看见一轮亮太阳
-  col = mix(col, uHorizon, 0.58 * uStorm);
+  col = mix(col, uHorizon, 0.58 * uStorm * uCloudIn);
 
   /* 雨天的碎云不再当主角：云盖铺满后它只在云盖的缝里露一点，
    * 而且不能还是晴天那种亮白——把它的颜色压灰、透明度减半，
    * 缝隙读起来是"云盖薄处透出的亮"，不是"洞里藏着一片晴天" */
-  float puffA = a * uCloud * uCover * mix(1.0, 0.5, uStorm);
+  float puffA = a * uCloud * uCover * mix(1.0, 0.5, uStorm) * uCloudIn;
   vec3 puffCol = cloudCol * mix(1.0, 0.68, uStorm);
   col = mix(col, puffCol, puffA);
 
@@ -211,7 +212,7 @@ void main() {
     // 越靠近地平线云底越薄、越被低空气溶胶提亮
     deckCol = mix(deckCol, uHorizon, smoothstep(0.20, 0.0, el) * 0.52);
     deck *= smoothstep(0.002, 0.055, el);
-    col = mix(col, deckCol, clamp(deck * uStorm * uCloud, 0.0, 1.0));
+    col = mix(col, deckCol, clamp(deck * uStorm * uCloud * uCloudIn, 0.0, 1.0));
   }
 
   // 地平线附近压一层薄雾，让远景有空气透视
@@ -259,7 +260,14 @@ export interface Sky {
 export function createSky(sunDir: THREE.Vector3, withClouds = true): Sky {
   const geo = new THREE.SphereGeometry(7200, 48, 28);
 
-  const clouds = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}sky/sky_clouds.png`);
+  // 贴图是异步加载的：加载完成的那一刻云会整片出现。
+  // 记录"加载完成时的场景时间"，update 里用 2.2s 把 uCloudIn 从 0 推到 1，
+  // 云的淡入就有了（不然首帧就是满屏云，看着像闪了一下）
+  let readyAt = -1;
+  let lastT = 0;
+  const clouds = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}sky/sky_clouds.png`, () => {
+    readyAt = lastT;
+  });
   clouds.colorSpace = THREE.SRGBColorSpace;
   // 镜像拼接：没有硬缝，云的对称轴也看不出来
   clouds.wrapS = THREE.MirroredRepeatWrapping;
@@ -285,6 +293,7 @@ export function createSky(sunDir: THREE.Vector3, withClouds = true): Sky {
       uCloud: { value: withClouds ? 1 : 0 },
       uCover: { value: 1 },
       uStorm: { value: 0 },
+      uCloudIn: { value: 0 },
       uSunAmt: { value: 1 },
       uSunCol: { value: new THREE.Color(0xffffff) },
       uStars: { value: 0 },
@@ -302,6 +311,11 @@ export function createSky(sunDir: THREE.Vector3, withClouds = true): Sky {
     mesh,
     update(t: number) {
       (mat.uniforms.uTime as { value: number }).value = t;
+      lastT = t;
+      if (readyAt >= 0) {
+        const k = Math.min(1, Math.max(0, (t - readyAt) / 2.2));
+        (mat.uniforms.uCloudIn as { value: number }).value = k * k * (3 - 2 * k);
+      }
     },
     setLook(l) {
       const u = mat.uniforms;

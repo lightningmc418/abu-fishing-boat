@@ -499,7 +499,8 @@ if (query.get('demo') === 'hold') {
 }
 
 // ?demo=card 直接弹一张钓获卡，用来核对卡片排版
-if (query.get('demo') === 'card') {
+// ?card=1 可与其它 demo 叠加（如 ?demo=hold&card=1：满冰舱上方摆卡片）
+if (query.get('demo') === 'card' || query.get('card') === '1') {
   window.setTimeout(() => {
     hud.showCatch(
       (() => {
@@ -693,8 +694,9 @@ function applyLook() {
 
   const fog = scene.fog as THREE.Fog;
   fog.color.copy(look.fog);
-  // 雨天把雾拉近：远处糊成一片，才有"下大了"的体感
-  const rainK = time.weather === 'rain' ? 0.5 : time.weather === 'cloudy' ? 0.8 : 1;
+  // 雨天把雾拉近：远处糊成一片，才有"下大了"的体感。
+  // 用平滑的 wet 而不是 weather 现判，雨来雨停时雾是慢慢收拢/散开的
+  const rainK = 1 - Math.min(1, time.wet / 0.82) * 0.5;
   fog.near = 420 * rainK;
   fog.far = 2000 * (0.55 + 0.45 * rainK);
   renderer.setClearColor(look.fog, 1);
@@ -712,11 +714,14 @@ const demo = query.get('demo');
 const demoSettle = demo === 'wait' || demo === 'bite' || demo === 'fight' ? demo : null;
 let demoStep = 0;
 let frameCount = 0;
+/** 场景已运行的秒数：雨/云在刚进场时淡入，不"啪"地满屏 */
+let sceneAge = 0;
 
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
   frameCount++;
+  sceneAge += dt;
 
   // 键盘环视（右键拖动的键盘版）
   const lookSpeed = 1.5 * dt;
@@ -776,7 +781,11 @@ function tick() {
   const closeUp = inspect ? inspect.apply(camera, dt) : false;
   rig.root.visible = !closeUp;
 
-  rain.update(dt, time.weather === 'rain' ? Math.min(1, time.cloud) : 0, camera);
+  // 雨量用 GameTime 的平滑值（天气切换时慢慢变大/变小），
+  // 再乘一个进场淡入：刚打开页面时雨丝从 0 渐显
+  const inK = Math.min(1, Math.max(0, (sceneAge - 0.25) / 1.95));
+  const rainIn = inK * inK * (3 - 2 * inK);
+  rain.update(dt, time.rain * rainIn, camera);
   sea.update(t);
   sky.update(t);
   for (const f of swimmers) f.update(t);
