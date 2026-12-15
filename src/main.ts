@@ -243,13 +243,23 @@ const game = new FishingGame(rig, camera, {
     }
     for (const a of checkAchievements(economy)) hud.toast(`成就 · ${a.name}`);
     if (economy.isFull) hud.toast('冰舱满了，回港卸货');
-    hud.showCatch(info, () => {
+    /* 自动挂机时卡片只停留 1.6 秒就自己收走，不然挂在竿上挡住下一竿；
+     * 用 once 保证"手动点掉"和"定时收走"只生效一次（否则第二次 reset
+     * 会把自动竿刚抛出去的新一竿打断） */
+    let closed = false;
+    const closeCard = () => {
+      if (closed) return;
+      closed = true;
       hud.hideCatch();
       game.reset();
-    });
+    };
+    hud.showCatch(info, closeCard);
+    if (game.isAuto) window.setTimeout(closeCard, 1600);
   },
   env: () => ({ phase: time.phase, weather: time.weather, level: economy.level.level }),
   priceMul: () => time.priceMul,
+  // 自动挂机抛竿前问一句：冰舱满了/有界面开着/特写中就别抛
+  canAutoCast: () => !screens.isOpen() && !inspect?.busy && !economy.isFull,
   onMiss: (reason) => {
     hud.toast(reason);
     if (reason.includes('断')) sfx.snap();
@@ -343,7 +353,15 @@ const screens = new Screens({
   },
 });
 
-hud.bindSell(() => screens.showPort());
+hud.bindSell(() => {
+  if (game.isAuto) game.setAuto(false);
+  screens.showPort();
+});
+hud.bindAuto(() => {
+  if (screens.isOpen() || inspect?.busy) return;
+  game.setAuto(!game.isAuto);
+  hud.toast(game.isAuto ? '竿挂上去了 · 自动挂机（慢、容易跑鱼）' : '竿取下来了');
+});
 
 /* ---------------- 鱼：水下巡游 + 甲板一条渔获 ---------------- */
 // 水下这几条同样用鱼种照片贴图：之前是四条没名没姓的灰鱼，
@@ -534,6 +552,9 @@ canvas.addEventListener('pointerdown', (e) => {
 
   sfx.unlock();
 
+  // 自动挂机中：画布上的点击不再触发手抛（点竿稍那颗"挂机"按钮/热区才停）
+  if (game.isAuto) return;
+
   // 先问甲板：点中器物就是互动，不能再触发一次抛竿。
   // 这一步必须在"冰舱满了"之前——满舱时还是得能开箱看货、抛锚
   deck.setPointer(e.clientX, e.clientY, true);
@@ -609,9 +630,12 @@ const skyLook = {
   skyTop: look.skyTop,
   skyMid: look.skyMid,
   skyHorizon: look.skyHorizon,
-  discDir: look.discDir,
-  discColor: look.discColor,
-  discAmt: 1,
+  sunDir: look.sunDir,
+  sunColor: look.sunColor,
+  sunAmt: 1,
+  moonDir: look.moonDir,
+  moonColor: look.moonColor,
+  moonAmt: 0,
   stars: 0,
   cloud: 0.2,
   cloudColor,
@@ -619,7 +643,8 @@ const skyLook = {
 const WHITE = new THREE.Color(0xffffff);
 function applyLook() {
   sampleLook(time, look);
-  skyLook.discAmt = look.discAmt;
+  skyLook.sunAmt = look.sunAmt;
+  skyLook.moonAmt = look.moonAmt;
   skyLook.stars = look.stars;
   skyLook.cloud = time.cloud;
   /* 云的受光色。关键是**亮度要跟地平线同源**：
@@ -674,6 +699,8 @@ function applyLook() {
 /* ---------------- 主循环 ---------------- */
 const clock = new THREE.Clock();
 const eye = new THREE.Vector3();
+const tipWorld = new THREE.Vector3();
+const tipProj = new THREE.Vector3();
 const poseEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 let fpsAccum = 0;
 let fpsFrames = 0;
@@ -738,6 +765,20 @@ function tick() {
     );
   }
   camera.updateMatrixWorld();
+
+  /* ---------- 竿稍热区：把竿尖投到屏幕上 ----------
+   * 点它 = 把竿挂上自动架 / 再点取下来。投影在相机位姿确定之后、
+   * 特写改写相机之前算——特写时竿是隐藏的，所以那时候也不显示。 */
+  if (!screens.isOpen() && !inspect?.busy) {
+    rig.getTipWorld(tipWorld);
+    tipProj.copy(tipWorld).project(camera);
+    const inView = tipProj.z < 1 && Math.abs(tipProj.x) <= 1.02 && Math.abs(tipProj.y) <= 1.06;
+    const sx2 = (tipProj.x * 0.5 + 0.5) * window.innerWidth;
+    const sy2 = (-tipProj.y * 0.5 + 0.5) * window.innerHeight;
+    hud.rodAuto(sx2, sy2, inView, game.isAuto);
+  } else {
+    hud.rodAuto(0, 0, false, game.isAuto);
+  }
 
   // 冷藏箱特写：镜头推上去、盖子掀开、箱里摆着真渔获。
   // 它会直接改写相机位姿，所以必须排在玩家相机之后
@@ -1086,6 +1127,11 @@ if (buyLures > 0) {
 // ?start=1：自动点"出海"，用来验证主页关闭后 HUD 是否恢复
 if (query.get('start') === '1') {
   window.setTimeout(() => (document.getElementById('home-start') as HTMLButtonElement | null)?.click(), 600);
+}
+
+// ?auto=1：出海后直接把竿挂上自动架（无头验证"挂机会不会自己上鱼"）
+if (query.get('auto') === '1') {
+  window.setTimeout(() => game.setAuto(true), 1200);
 }
 
 // ?dbg=rod：把竿/卷线器状态写成 DOM，供无头浏览器读取

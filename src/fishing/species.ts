@@ -284,7 +284,12 @@ for (let fi = 0; fi < FAMILIES.length; fi++) {
       alias: f.alias,
       family: f.cn,
       rarity: rar.name,
-      weight: Math.round(120 / rar.mul + (f.bias ?? 1) * 10),
+      // 常见种里再分"常客 / 路人"：0.35~2.95 倍的偏斜（平方分布），
+      // 让十来种常见鱼占掉大部分渔获——"一般捕到的都是常见的几种"
+      weight: Math.round(
+        (120 / rar.mul + (f.bias ?? 1) * 10) *
+          (rar.name === '常见' ? 0.35 + Math.pow(h32(fi, vi, 41), 1.9) * 2.6 : 1),
+      ),
       mass,
       pricePerKg: price,
       strength: f.str[0] + (f.str[1] - f.str[0]) * h32(fi, vi, 21) + (rar.mul - 1) * 0.5,
@@ -345,6 +350,9 @@ export interface PickEnv {
  * 所有倍率都乘在同一张表上再归一化，不是"先抽再改判"——
  * 后者会让稀有鱼在补偿时集中出现，手感像保底。
  */
+/** 稀有度掉率系数：按 rank（0 常见 … 4 传说）乘在抽鱼权重上 */
+const RARITY_DROP = [1, 0.55, 0.2, 0.10, 0.06];
+
 export function pickSpecies(rng: () => number = Math.random, env?: PickEnv): Species {
   const n = SPECIES.length;
   const w = new Array<number>(n);
@@ -360,6 +368,11 @@ export function pickSpecies(rng: () => number = Math.random, env?: PickEnv): Spe
     if (env?.layer) m *= s.layer === env.layer ? 1.6 : 0.72;
     const rank = s.rarity === '常见' ? 0 : s.rarity === '少见' ? 1 : s.rarity === '稀有' ? 2 : s.rarity === '珍稀' ? 3 : 4;
     if (rank >= 2) m *= rareBoost;
+    // 稀有度分档：常见压倒多数，越往上越难出。
+    // 之前只靠"每科偏置 + 等级加成"拉不开——实测常见只占 44%、
+    // 传说 2.65%，河里钓两条就有一条稀货。现在直接乘在权重上：
+    // 常见 1 / 少见 0.55 / 稀有 0.2 / 珍稀 0.10 / 传说 0.06。
+    m *= RARITY_DROP[rank];
     m *= (s.mass[1] >= 3 ? 1 : 0.55) * (env?.bigMul ?? 1);
     w[i] = Math.max(1e-4, s.weight * m);
     total += w[i];

@@ -100,19 +100,26 @@ void main() {
 
   float d = length(cameraPosition.xz - uv);
 
-  // ---- 多尺度法线滚动 ----
-  // 这是整块海面的灵魂。四层不同频率、不同流向的法线叠加，
-  // 才有"大浪套小浪"的层次
-  vec2 t = vec2(uTime * 0.06);
-  vec2 s1 = texture2D(uNorm, uv * 0.016 + t * vec2(0.016, 0.006)).xy * 2.0 - 1.0;
-  vec2 s2 = texture2D(uNorm, uv * 0.055 - t * vec2(0.010, 0.022)).xy * 2.0 - 1.0;
-  vec2 s3 = texture2D(uNorm, uv * 0.170 + t * vec2(0.034, -0.018)).xy * 2.0 - 1.0;
-  vec2 s4 = texture2D(uNorm, uv * 0.520 - t * vec2(-0.048, 0.036)).xy * 2.0 - 1.0;
+  // ---- 多尺度法线滚动：每层给一条**世界速度**（m/s） ----
+  // 采样坐标 = uv * s + uTime * v * s，图案就以 v m/s 平移。
+  // 之前是 uTime*0.06 再乘 0.016 —— 换算下来只有 0.06 m/s，
+  // 屏幕上等于一张冻住的贴图（"海面不会流动"就是这么来的）。
+  // 现在五层各自 0.8~1.5 m/s：主浪朝右前（+x,+z），细纹交叉反向，
+  // 大层慢、小层快，才有"水在往一个方向流，碎纹各自跑"的层次。
+  vec2 w1 = uv * 0.016 + uTime * vec2(0.80, 0.30) * 0.016;
+  vec2 w2 = uv * 0.055 + uTime * vec2(-0.45, 0.58) * 0.055;
+  vec2 w3 = uv * 0.170 + uTime * vec2(1.00, -0.42) * 0.170;
+  vec2 w4 = uv * 0.520 + uTime * vec2(-0.72, 0.88) * 0.520;
+  vec2 w5 = uv * 1.700 + uTime * vec2(0.60, -0.38) * 1.700;
+
+  vec2 s1 = texture2D(uNorm, w1).xy * 2.0 - 1.0;
+  vec2 s2 = texture2D(uNorm, w2).xy * 2.0 - 1.0;
+  vec2 s3 = texture2D(uNorm, w3).xy * 2.0 - 1.0;
+  vec2 s4 = texture2D(uNorm, w4).xy * 2.0 - 1.0;
+  vec2 s5 = texture2D(uNorm, w5).xy * 2.0 - 1.0;
 
   float fNear = 1.0 - smoothstep(30.0, 150.0, d);
   float fMid = 1.0 - smoothstep(80.0, 420.0, d);
-
-  vec2 s5 = texture2D(uNorm, uv * 1.70 + t * vec2(0.070, -0.055)).xy * 2.0 - 1.0;
 
   vec2 tn = s1 * 1.00 + s2 * 0.72 + s3 * 0.50 * fNear + s4 * 0.26 * fNear + s5 * 0.17 * fNear;
 
@@ -127,9 +134,9 @@ void main() {
    * 一路越远越白，到海平线上几乎和天空同一个色。
    * 之前那版用的是 #5fdcf9 那种高饱和青，远看是一块塑料布。
    */
-  float mottle = texture2D(uNorm, uv * 0.0045 + vec2(0.37, 0.11)).x;
+  float mottle = texture2D(uNorm, uv * 0.0045 + uTime * vec2(0.26, 0.09) * 0.0045 + vec2(0.37, 0.11)).x;
   vec3 body = mix(uNear, uFar, smoothstep(2.0, 220.0, d));
-  body *= 0.955 + 0.09 * smoothstep(0.25, 0.75, texture2D(uNorm, uv * 0.011 + vec2(0.13, 0.71)).y);
+  body *= 0.955 + 0.09 * smoothstep(0.25, 0.75, texture2D(uNorm, uv * 0.011 + uTime * vec2(-0.38, 0.22) * 0.011 + vec2(0.13, 0.71)).y);
   body = mix(body, uShallow, smoothstep(0.48, 0.86, mottle) * 0.30 * (1.0 - smoothstep(8.0, 110.0, d)));
 
   // ---- 菲涅尔 + 天空反射 ----
@@ -233,7 +240,7 @@ void main() {
   // tidewater 用 (0.12, 0.55, 0.45) × 0.06，只在波峰、只朝太阳的一面。
   // 高度场取一层**慢速**采样即可：只要读得出"哪里是浪脊"，
   // 不需要它跟着每帧抖动（抖就是又一层白点）
-  float hA = texture2D(uNorm, uv * 0.52 + vec2(uTime * 0.013, uTime * 0.005)).a;
+  float hA = texture2D(uNorm, uv * 0.52 + uTime * vec2(-0.72, 0.88) * 0.52).a;
   float crest = smoothstep(0.62, 0.92, hA) * max(dot(Nd, L), 0.0);
   col += vec3(0.14, 0.56, 0.50) * crest * 0.16;
 

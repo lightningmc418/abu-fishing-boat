@@ -252,6 +252,41 @@ body {
   color: #14313d;
 }
 
+/* ---------------- 竿稍挂机热区 ----------------
+ * 贴着竿尖跟竿走（每帧由 main.ts 投影），做成 7.css 小按钮：
+ * 平时是半透明的"挂机"，挂上之后变绿显示"挂机中"。
+ * 尺寸 42×24：手指点得中，又不会把竿尖那截遮住。
+ */
+#rod-auto {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  min-width: 0;
+  min-height: 24px;
+  padding: 0 8px;
+  transform: translate(-50%, -50%);
+  font-size: 10.5px;
+  line-height: 16px;
+  letter-spacing: 0;
+  color: #173a4a;
+  pointer-events: auto;
+  opacity: 0.72;
+  background: rgba(244, 250, 254, 0.82);
+  transition: opacity 0.15s, background 0.15s;
+}
+
+#rod-auto:hover {
+  opacity: 1;
+}
+
+#rod-auto.on {
+  color: #0f4a2c;
+  opacity: 0.95;
+  background: rgba(208, 246, 220, 0.92);
+  border-color: rgba(60, 140, 95, 0.85);
+}
+
 /* ---------------- 甲板物件悬停提示 ----------------
  * 做成一张小玻璃片，跟着指针走。不用 tooltip 库：
  * 它每帧都要重排一次定位，库的 DOM 结构反而更容易抖。

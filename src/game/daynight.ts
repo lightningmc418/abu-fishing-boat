@@ -45,10 +45,14 @@ export interface Look {
   skyTop: THREE.Color;
   skyMid: THREE.Color;
   skyHorizon: THREE.Color;
-  /** 画在天上的那个圆盘（白天太阳 / 夜里月亮） */
-  discDir: THREE.Vector3;
-  discColor: THREE.Color;
-  discAmt: number;
+  /** 太阳圆盘：日落后落到地平线以下，被海面遮住（不再瞬间换成月亮） */
+  sunDir: THREE.Vector3;
+  sunColor: THREE.Color;
+  sunAmt: number;
+  /** 月亮圆盘：18:00 东边升、6:00 西边落 */
+  moonDir: THREE.Vector3;
+  moonColor: THREE.Color;
+  moonAmt: number;
   /** 星星可见度 0~1 */
   stars: number;
   /** 主光（太阳或月亮） */
@@ -87,9 +91,12 @@ export function makeLook(): Look {
     skyTop: new THREE.Color(),
     skyMid: new THREE.Color(),
     skyHorizon: new THREE.Color(),
-    discDir: new THREE.Vector3(0, 1, 0),
-    discColor: new THREE.Color(),
-    discAmt: 1,
+    sunDir: new THREE.Vector3(0, 1, 0),
+    sunColor: new THREE.Color(),
+    sunAmt: 1,
+    moonDir: new THREE.Vector3(0, -1, 0),
+    moonColor: new THREE.Color(0xd8e6ff),
+    moonAmt: 0,
     stars: 0,
     lightDir: new THREE.Vector3(0, 1, 0),
     lightColor: new THREE.Color(),
@@ -134,25 +141,52 @@ export function sampleLook(time: GameTime, out: Look): Look {
   out.waterFar.lerp(out.skyHorizon, wet * 0.30);
   out.fog.copy(out.skyHorizon);
 
-  // 太阳/月亮：同一条天球弧，夜里反过来
+  /* 太阳/月亮：**固定的两条弧**，轮流上岗。
+   *
+   * 太阳 6:00 东边（+x）起、12:00 到顶、18:00 西边（-x）落；
+   * 月亮 18:00 东边起、24:00 到顶、6:00 西边落，走同一条弧。
+   *
+   * 弧线从"正午 62°、东西 ±90°"压扁成"正午 28°、东西 ±38°"：
+   * 第一人称镜头朝前略俯（fov 70、pitch ≈ -12°），原来太阳一天里
+   * 大半时间在画面上沿/侧边外面，所以玩家"看不见太阳和月亮"。
+   * 现在整条弧都在正前方海面上方，rising→noon→setting 一整天都在画面里。
+   */
+  const ARC_X = 0.62;
+  const ARC_Y = 0.42;
+  const ARC_Z = -0.78;
+
   const ang = ((h - 6) / 12) * Math.PI;
   const sunUp = Math.sin(ang);
   const sx = Math.cos(ang);
-  out.lightDir.set(sx, Math.max(0.06, sunUp), -0.52).normalize();
+  out.lightDir.set(sx * ARC_X, Math.max(0.06, sunUp * ARC_Y), ARC_Z).normalize();
+
+  // 月亮：18:00 起算，跨过 24:00 要回绕（否则 0~6 点月亮在地平线下）
+  const angM = (((((h - 18) % 24) + 24) % 24) / 12) * Math.PI;
+  const moonUp = Math.sin(angM);
+
+  /* 太阳与月亮**同时**各自画在天上：日落后太阳沉到海面以下（由海遮住），
+   * 月亮从东边升起来。之前只画"当前那个圆盘"，18:00 一到太阳原地消失、
+   * 月亮瞬移到东边，正好卡在晚霞最亮的时候，一眼假。
+   * 两条轨迹都是固定的圆弧，一天里只沿弧走，不做任何自由运动。 */
+  out.sunDir.set(sx * ARC_X, sunUp * ARC_Y, ARC_Z).normalize();
+  out.sunColor.setHex(tmpKey.sun);
+  // 贴着地平线时淡一点（大气消光），落下去就归零
+  out.sunAmt = THREE.MathUtils.clamp((sunUp + 0.03) * 7, 0, 1) * (0.9 + Math.max(0, sunUp) * 1.5) * (1 - wet * 0.55);
+
+  out.moonDir.set(Math.cos(angM) * ARC_X, moonUp * ARC_Y, ARC_Z).normalize();
+  out.moonColor.setHex(0xd8e6ff);
+  out.moonAmt = THREE.MathUtils.clamp((moonUp + 0.02) * 9, 0, 1) * 0.82 * (1 - wet * 0.55);
 
   const isNight = sunUp < 0.02;
   if (isNight) {
-    // 月亮：和太阳反向的那一半天空，位置压高一点，免得贴着地平线
-    out.discDir.set(-sx * 0.85, Math.max(0.18, -sunUp) * 0.9, -0.34).normalize();
-    out.discColor.setHex(0xd8e6ff);
-    out.discAmt = 0.72;
+    // 主光切到月亮（同一条弧）：水面月光带、影子和月光方向才对得上
+    out.lightDir.copy(out.moonDir);
+    if (out.lightDir.y < 0.08) out.lightDir.y = 0.08;
+    out.lightDir.normalize();
     out.stars = THREE.MathUtils.clamp((-sunUp - 0.16) * 4.2, 0, 1) * (time.weather === 'clear' ? 1 : time.weather === 'cloudy' ? 0.3 : 0);
     out.lightColor.setHex(0x9db8dc);
     out.lightIntensity = 0.20 * (1 - wet * 0.5);
   } else {
-    out.discDir.copy(out.lightDir);
-    out.discColor.setHex(tmpKey.sun);
-    out.discAmt = 0.9 + sunUp * 1.6;
     out.stars = 0;
     out.lightColor.setHex(tmpKey.sun);
     out.lightIntensity = tmpKey.sunI * (1 - wet * 0.45);

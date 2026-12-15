@@ -149,7 +149,7 @@ export class Screens {
             <li><b>饵</b><span>12 类 × 24 规格 = 288 种。一次出海只能带 4 种，回港才换；海上点饵盒只是在这 4 只之间轮换。</span></li>
             <li><b>一天</b><span>15 分钟。晨昏、日月、天气链和鱼价都跟着走；钓到的鱼进冰舱，回港能卖钱、也能存进仓库留着，做成标本摆出来。</span></li>
             <li><b>技术</b><span>three.js · TypeScript · Vite · 7.css。鱼侧视图由 <code>tools/fish-tex.py</code> 生成 6 套花纹变体。</span></li>
-            <li><b>操作</b><span id="about-ops">左键蓄力抛竿，咬钩点一下，搏斗按住收线；右键拖动或 <kbd>A</kbd>/<kbd>D</kbd> 环视，手机两指拖视角。</span></li>
+            <li><b>操作</b><span id="about-ops">左键蓄力抛竿，咬钩点一下，搏斗按住收线；右键拖动或 <kbd>A</kbd>/<kbd>D</kbd> 环视，手机两指拖视角；点竿稍可挂机自动钓（更慢、更少稀有鱼）。</span></li>
             <li><b>许可</b><span>代码以 MIT 许可发布；素材说明见仓库 README。</span></li>
           </ul>
         </div>
@@ -170,7 +170,7 @@ export class Screens {
       (host.querySelector('#home-foot') as HTMLElement).textContent =
         '按住蓄力、松手抛竿 · 两指拖动环视 · 点甲板上的东西可以互动。出海前先看时间与天气。';
       (host.querySelector('#about-ops') as HTMLElement).textContent =
-        '按住屏幕蓄力、松手抛竿，咬钩点一下，搏斗按住收线；两指拖动环视。';
+        '按住屏幕蓄力、松手抛竿，咬钩点一下，搏斗按住收线；两指拖动环视；点竿稍可挂机自动钓（更慢、更少稀有鱼）。';
     }
 
     /* 仓库 / 成就：两个独立窗口，挂在同一个 host 里。

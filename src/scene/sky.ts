@@ -32,6 +32,9 @@ uniform vec3 uTop;
 uniform vec3 uMid;
 uniform vec3 uHorizon;
 uniform vec3 uSunDir;
+uniform vec3 uMoonDir;
+uniform vec3 uMoonCol;
+uniform float uMoonAmt;
 uniform sampler2D uClouds;
 uniform float uTime;
 uniform float uCloud;
@@ -117,6 +120,30 @@ void main() {
   cloudCol = mix(cloudCol, tint, 0.35);
 
   // uCloud 是总开关：水面反射时不需要云（反射里加云又贵又脏）
+  /* ---- 太阳 / 月亮圆盘（两个各自独立，同时挂在天上） ----
+   * 之前这里只有 pow(sd, 900) 一团高斯光晕：能量全挤在一个点上，
+   * 又小又淡，天空底色一压就看不见，月亮更是根本没画。
+   * 现在按 CPU 给的两条固定弧线各画一个盘面：
+   *   太阳 = 硬边圆盘（角半径 ~1.2°）+ 光环；落到海平线以下就归零
+   *   月亮 = 大一圈（~2.2°）的冷白盘，中心略暗、边缘略亮
+   * 圆盘都画在云层之前（下面），云厚的时候会被云挡掉一部分。
+   */
+  float sds = max(dot(d, normalize(uSunDir)), 0.0);
+  float sunDisc = smoothstep(0.99955, 0.99978, sds);
+  col += uSunCol * sunDisc * 1.9 * uSunAmt;
+  col += uSunCol * pow(sds, 1600.0) * 0.9 * uSunAmt;
+  col += uSunCol * pow(sds, 90.0) * 0.17 * uSunAmt;
+  col += uSunCol * pow(sds, 14.0) * 0.05 * uSunAmt;
+
+  float sdm = max(dot(d, normalize(uMoonDir)), 0.0);
+  float moonDisc = smoothstep(0.99920, 0.99952, sdm);
+  float limb = 0.78 + 0.22 * smoothstep(0.99920, 0.99968, sdm);
+  // 用 mix 而不是相加：相加会把盘面冲过 1.0 变成一颗纯白椭圆，
+  // 中心暗、边缘亮的层次全丢了；mix 到 0.96 还能留住 limb 的明暗
+  col = mix(col, uMoonCol * (0.74 + 0.26 * limb), moonDisc * min(1.0, uMoonAmt * 1.15));
+  col += uMoonCol * pow(sdm, 320.0) * 0.16 * uMoonAmt;
+  col += uMoonCol * pow(sdm, 22.0) * 0.045 * uMoonAmt;
+
   col = mix(col, cloudCol, a * uCloud * uCover);
 
   // 地平线附近压一层薄雾，让远景有空气透视
@@ -125,13 +152,6 @@ void main() {
   // 白色的云贴上去和天空同一个色，等于把云擦掉了
   float haze = 1.0 - smoothstep(0.0, 0.030, h);
   col = mix(col, uHorizon, haze * 0.5);
-
-  float sd = max(dot(d, normalize(uSunDir)), 0.0);
-  // 三层光晕：日轮 + 中层散射 + 大范围辉光。
-  // 概念图的太阳是一大片过曝的白，不是一颗清晰的圆盘
-  col += uSunCol * pow(sd, 900.0) * 2.0 * uSunAmt;
-  col += uSunCol * pow(sd, 90.0) * 0.18 * uSunAmt;
-  col += uSunCol * pow(sd, 16.0) * 0.055 * uSunAmt;
 
   // 星：只在夜里出现，用方向做 2D 哈希；云量高时被压掉大半
   if (uStars > 0.001) {
@@ -154,9 +174,12 @@ export interface Sky {
     skyTop: THREE.Color;
     skyMid: THREE.Color;
     skyHorizon: THREE.Color;
-    discDir: THREE.Vector3;
-    discColor: THREE.Color;
-    discAmt: number;
+    sunDir: THREE.Vector3;
+    sunColor: THREE.Color;
+    sunAmt: number;
+    moonDir: THREE.Vector3;
+    moonColor: THREE.Color;
+    moonAmt: number;
     stars: number;
     cloud: number;
     cloudColor: THREE.Color;
@@ -184,6 +207,9 @@ export function createSky(sunDir: THREE.Vector3, withClouds = true): Sky {
       uMid: { value: new THREE.Color(PALETTE.skyMid) },
       uHorizon: { value: new THREE.Color(PALETTE.skyHorizon) },
       uSunDir: { value: sunDir.clone() },
+      uMoonDir: { value: new THREE.Vector3(0, -1, 0) },
+      uMoonCol: { value: new THREE.Color(0xd8e6ff) },
+      uMoonAmt: { value: 0 },
       uClouds: { value: clouds },
       uTime: { value: 0 },
       uCloud: { value: withClouds ? 1 : 0 },
@@ -211,9 +237,12 @@ export function createSky(sunDir: THREE.Vector3, withClouds = true): Sky {
       (u.uTop.value as THREE.Color).copy(l.skyTop);
       (u.uMid.value as THREE.Color).copy(l.skyMid);
       (u.uHorizon.value as THREE.Color).copy(l.skyHorizon);
-      (u.uSunDir.value as THREE.Vector3).copy(l.discDir);
-      (u.uSunCol.value as THREE.Color).copy(l.discColor);
-      u.uSunAmt.value = l.discAmt;
+      (u.uSunDir.value as THREE.Vector3).copy(l.sunDir);
+      (u.uSunCol.value as THREE.Color).copy(l.sunColor);
+      u.uSunAmt.value = l.sunAmt;
+      (u.uMoonDir.value as THREE.Vector3).copy(l.moonDir);
+      (u.uMoonCol.value as THREE.Color).copy(l.moonColor);
+      u.uMoonAmt.value = l.moonAmt;
       u.uStars.value = l.stars;
       (u.uCloudCol.value as THREE.Color).copy(l.cloudColor);
       // 云量：晴 0.75 → 雨 1.25，叠在贴图自身 alpha 上

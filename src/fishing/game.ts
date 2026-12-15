@@ -24,6 +24,8 @@ export interface FishingSnapshot {
   bite: boolean;
   /** 是否按住收线（音效与 UI 都要用） */
   reeling: boolean;
+  /** 自动挂机中（竿挂在竿架上） */
+  auto: boolean;
 }
 
 interface Hooks {
@@ -36,6 +38,8 @@ interface Hooks {
   env?: () => PickEnv;
   /** 售价倍率（时段 × 天气） */
   priceMul?: () => number;
+  /** 自动挂机想抛竿时问一句：冰舱满了/界面开着就别抛 */
+  canAutoCast?: () => boolean;
 }
 
 const CHARGE_TIME = 1.15;
@@ -119,6 +123,8 @@ const POSES: Record<string, RodPose> = {
   fighting: { elev: 0.72, side: 0.06, twist: -0.05 , hand: [0, 0.005, -0.03] },
   /** 上鱼：竿挑到最高 */
   landing: { elev: 0.96, side: 0.13, twist: -0.02 , hand: [0, 0.02, -0.05] },
+  /** 自动挂机：竿搁在竿架上，比待机更立一点、手收回去 */
+  rest: { elev: 0.52, side: 0.22, twist: 0.02 , hand: [0, 0.01, 0.045] },
 };
 
 /**
@@ -174,6 +180,31 @@ export class FishingGame {
   private reelLock = false;
   private reelCalls = 0;
   private reelRate = -1;
+
+  /* ---------------- 自动挂机（点竿稍） ----------------
+   * 挂上之后自动抛竿/等口/抬竿/收线，但比手钓慢、也更容易跑鱼：
+   * 等口 ×1.9、抬竿慢 0.42s、收线速度 ×0.5，并且每竿有 30% 概率
+   * 在中途被鱼甩钩；抽鱼时稀有鱼权重再乘 0.35。
+   */
+  private auto = false;
+  private autoTimer = 0;
+  private autoEscape = 0;
+  private biteWindow = BITE_WINDOW;
+
+  get isAuto(): boolean {
+    return this.auto;
+  }
+
+  setAuto(on: boolean) {
+    if (this.auto === on) return;
+    this.auto = on;
+    this.autoEscape = 0;
+    if (on) {
+      this.autoTimer = 0.5;
+    } else if (this.phase === 'fight') {
+      this.reeling = false;
+    }
+  }
 
   private readonly tmpA = new THREE.Vector3();
   private readonly tmpB = new THREE.Vector3();
@@ -326,10 +357,15 @@ export class FishingGame {
     this.hooked = pickSpecies(Math.random, {
       ...env,
       layer: this.lure.layer,
-      bigMul: this.lure.bigFishMul,
-      rareMul: this.lure.rareMul,
+      // 自动挂机：抽到稀有以上的权重再打三折，大个体也压一档
+      bigMul: this.lure.bigFishMul * (this.auto ? 0.8 : 1),
+      rareMul: this.lure.rareMul * (this.auto ? 0.35 : 1),
     });
     const [lo, hi] = this.hooked.mass;
+    // 自动模式每竿 30% 中途跑鱼（手钓不会）
+    this.autoEscape = 0;
+    if (this.auto && Math.random() < 0.3) this.autoEscape = 1.2 + Math.random() * 2.2;
+    this.autoTimer = 0;
     // 偏向小个体：大个体稀有，不该随手就出
     this.hookedMass = lo + Math.pow(Math.random(), 1.7) * (hi - lo);
     this.tension = 0.34;
@@ -342,6 +378,7 @@ export class FishingGame {
   /** 玩家关掉钓获卡后回到待机 */
   reset() {
     this.phase = 'idle';
+    if (this.auto) this.autoTimer = 1.2 + Math.random();
     this.hooked = null;
     this.progress = 0;
     this.tension = 0.35;
@@ -382,6 +419,8 @@ export class FishingGame {
 
   private miss(reason: string) {
     this.phase = 'idle';
+    if (this.auto) this.autoTimer = 1.5 + Math.random();
+    this.autoEscape = 0;
     this.rig.setFloatVisible(false);
     // 归位交给 animateRod：phase 变 idle 之后它自己会把姿态追回去。
     // **不要在这里直接赋 pose**——那是一个瞬移，追踪层再平滑也救不了，
@@ -509,6 +548,7 @@ export class FishingGame {
 
     /* ---- 目标姿态：只按状态查表 ---- */
     let target = POSES.idle;
+    if (this.auto && this.phase === 'idle') target = POSES.rest;
     switch (this.phase) {
       case 'charging':
         target = POSES.windup;
@@ -728,6 +768,8 @@ export class FishingGame {
     this.shake = Math.max(0, this.shake - dt * 2.6);
     this.biteFlash = Math.max(0, this.biteFlash - dt * 1.8);
 
+    if (this.auto) this.autoTick(dt);
+
     switch (this.phase) {
       case 'charging': {
         this.charge = Math.min(1, this.charge + dt / CHARGE_TIME);
@@ -755,7 +797,7 @@ export class FishingGame {
             this.phase = 'waiting';
             this.hooks.onSplash?.();
             // 亮片口快、软饵口慢：这里乘的是"等口时长"，不是概率
-            this.waitTimer = (2.6 + Math.random() * 7.5) * this.lure.waitMul;
+            this.waitTimer = (2.6 + Math.random() * 7.5) * this.lure.waitMul * (this.auto ? 1.9 : 1);
             this.nibbleTimer = 0.7 + Math.random();
             this.rig.setLineSag(0.30);
           }
@@ -778,6 +820,7 @@ export class FishingGame {
         if (this.waitTimer <= 0) {
           this.phase = 'bite';
           this.biteTimer = BITE_WINDOW * this.lure.biteWindowMul;
+          this.biteWindow = this.biteTimer;
           this.shake = 0.6;
           this.biteFlash = 1;
           this.hooks.onBite?.();
@@ -791,6 +834,12 @@ export class FishingGame {
         const f = Math.sin(this.clock * 34) * 0.5 + 0.5;
         this.rig.dipFloat(0.16 + f * 0.1);
         this.rig.setLineSag(0.12);
+        // 自动抬竿：慢 0.42 秒（人点一下也差不多这么快），
+        // 所以短窗口的饵（biteWindowMul < 0.4）在自动模式下会直接错过
+        if (this.auto && this.biteTimer <= this.biteWindow - 0.42) {
+          this.beginFight();
+          break;
+        }
         if (this.biteTimer <= 0) this.miss('鱼把饵吐了出来');
         break;
       }
@@ -814,8 +863,34 @@ export class FishingGame {
     this.rig.update(dt);
   }
 
+  /** 自动挂机：只在 idle 负责"该抛下一竿了"；抬竿/收线在各自分支里 */
+  private autoTick(dt: number) {
+    if (this.phase !== 'idle') return;
+    this.autoTimer -= dt;
+    if (this.autoTimer > 0) return;
+    if (this.hooks.canAutoCast && !this.hooks.canAutoCast()) {
+      this.autoTimer = 0.8;
+      return;
+    }
+    this.cast(0.44);
+  }
+
   private fightStep(dt: number, time: number) {
     const s = this.hooked!;
+
+    // 自动收线：张力低于 0.58 就摇，高于就松手——只求不爆线，不求快
+    if (this.auto && !this.reelLock) this.reeling = this.tension < 0.58;
+
+    // 自动模式的跑鱼：倒计时到了就脱钩
+    if (this.autoEscape > 0) {
+      this.autoEscape -= dt;
+      if (this.autoEscape <= 0) {
+        this.autoEscape = 0;
+        this.shake = 0.6;
+        this.miss('自动竿：鱼甩钩跑了');
+        return;
+      }
+    }
 
     // 鱼的拉力：两条频率不同的正弦叠加，避免"匀速拉"这种一眼假的手感
     const wave =
@@ -834,7 +909,8 @@ export class FishingGame {
 
     const inBand = this.tension > 0.32 && this.tension < 0.86;
     if (inBand && this.reeling) {
-      this.progress += dt * (0.30 / (0.55 + s.strength * 0.30));
+      // 自动挂机收得慢：进度只有手钓的一半
+      this.progress += dt * ((this.auto ? 0.15 : 0.30) / (0.55 + s.strength * 0.30));
     } else if (this.tension > 0.93) {
       // 张力过高，鱼在反过来拉走线
       this.progress -= dt * 0.16;
@@ -915,6 +991,15 @@ export class FishingGame {
     else if (this.phase === 'fight') prompt = '按住收线 · 松开泄力 · 张力留绿段';
     else if (this.phase === 'landed') prompt = '';
 
+    if (this.auto) {
+      if (this.phase === 'idle') prompt = '自动挂机 · 点竿稍停手';
+      else if (this.phase === 'waiting') prompt = '自动挂机 · 等口…';
+      else if (this.phase === 'bite') prompt = '自动挂机 · 抬竿…';
+      else if (this.phase === 'fight') prompt = '自动挂机 · 慢慢收线';
+      else if (this.phase === 'landed') prompt = '';
+      else prompt = '自动挂机…';
+    }
+
     return {
       phase: this.phase,
       prompt,
@@ -925,6 +1010,7 @@ export class FishingGame {
       inBand: this.phase === 'fight' && this.tension > 0.32 && this.tension < 0.86,
       bite: this.biteFlash > 0,
       reeling: this.phase === 'fight' && this.reeling,
+      auto: this.auto,
     };
   }
 }
