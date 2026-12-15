@@ -39,6 +39,7 @@ uniform sampler2D uClouds;
 uniform float uTime;
 uniform float uCloud;
 uniform float uCover;
+uniform float uStorm;
 uniform float uSunAmt;
 uniform vec3 uSunCol;
 uniform vec3 uCloudCol;
@@ -50,6 +51,33 @@ float hash21(vec2 p) {
   p3 += dot(p3, p3.yzx + 33.33);
   return fract((p3.x + p3.y) * p3.z);
 }
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+/* 四层 fbm，归一化到 0~1。雨天的阴云盖用它生成：
+ * 碎云贴图是照片抠出来的，只有 22% 的像素有云、其余是透明——
+ * 不管把 uCover 乘多大，空隙里 alpha 还是 0，所以雨天的天
+ * 看起来和晴天是同一批稀碎的云（只是蓝了一点） */
+float fbm4(vec2 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    s += a * vnoise(p);
+    p = mat2(0.80, 0.60, -0.60, 0.80) * p * 2.03 + vec2(13.7, 7.3);
+    a *= 0.5;
+  }
+  return s / 0.9375;
+}
+
 
 /**
  * 方位角 / 仰角投影。
@@ -144,7 +172,47 @@ void main() {
   col += uMoonCol * pow(sdm, 320.0) * 0.16 * uMoonAmt;
   col += uMoonCol * pow(sdm, 22.0) * 0.045 * uMoonAmt;
 
-  col = mix(col, cloudCol, a * uCloud * uCover);
+  // 雨云盖底下的天：先压成灰（不是晴蓝），缝里才是"亮灰"而非蓝天；
+  // 顺带把缝里漏出的日/月晕压住，阵雨天不该看见一轮亮太阳
+  col = mix(col, uHorizon, 0.58 * uStorm);
+
+  /* 雨天的碎云不再当主角：云盖铺满后它只在云盖的缝里露一点，
+   * 而且不能还是晴天那种亮白——把它的颜色压灰、透明度减半，
+   * 缝隙读起来是"云盖薄处透出的亮"，不是"洞里藏着一片晴天" */
+  float puffA = a * uCloud * uCover * mix(1.0, 0.5, uStorm);
+  vec3 puffCol = cloudCol * mix(1.0, 0.68, uStorm);
+  col = mix(col, puffCol, puffA);
+
+  /* ---------------- 雨云：低而厚的阴云盖 ----------------
+   * 阵雨不是"晴天那几朵碎云再蓝一点"，而是一整片压得很低的云盖：
+   * 九成以上的天被连成片的灰云铺满，只在云盖薄的地方漏几道灰白亮缝。
+   *
+   * 碎云贴图补不了这个密度——它只有 22% 的 alpha 非零，乘系数只能把
+   * 已有的云压白、空隙还是蓝的。所以雨云单独用一层 fbm 云盖：
+   *   - 坐标是**云平面投影**（d.xz / d.y）：头顶云块大、越往地平线
+   *     越扁越密，读起来像一片悬在船头上方的云底，而不是贴在球面上的墙纸；
+   *   - 阈值 lo 随 uStorm（0 晴 → 1 雨）下压，云盖从几片薄云长成满天的盖；
+   *   - 云盖内部按 fbm 值分厚薄：厚的中心压暗（云底吸光），薄边留亮，
+   *     这样满天灰里仍有起伏，不会变成一张均匀的灰纸；
+   *   - 地平线附近淡出并并入地平线雾色，避免云底与海雾之间出现硬边。
+   */
+  if (uStorm > 0.001) {
+    vec2 pp = d.xz / (max(d.y, 0.0) + 0.16);
+    pp = pp * 1.05 - vec2(uTime * 0.0062, uTime * 0.0024);
+    float n = fbm4(pp);
+    // 边缘再撒一点高频碎絮，云盖边缘才毛躁
+    n += (vnoise(pp * 5.1 + vec2(3.7, 1.9)) - 0.5) * 0.08;
+
+    float lo = mix(0.92, 0.235, uStorm);
+    float deck = smoothstep(lo, lo + 0.17, n);
+    float thick = smoothstep(lo + 0.02, lo + 0.30, n);
+
+    vec3 deckCol = cloudCol * mix(1.03, 0.46, thick);
+    // 越靠近地平线云底越薄、越被低空气溶胶提亮
+    deckCol = mix(deckCol, uHorizon, smoothstep(0.20, 0.0, el) * 0.52);
+    deck *= smoothstep(0.002, 0.055, el);
+    col = mix(col, deckCol, clamp(deck * uStorm * uCloud, 0.0, 1.0));
+  }
 
   // 地平线附近压一层薄雾，让远景有空气透视
   // 雾带只压 0.03（1.7°）以内、强度 0.5。
@@ -183,6 +251,8 @@ export interface Sky {
     stars: number;
     cloud: number;
     cloudColor: THREE.Color;
+    /** 雨云盖密度 0 晴 → 1 雨 */
+    storm: number;
   }) => void;
 }
 
@@ -214,6 +284,7 @@ export function createSky(sunDir: THREE.Vector3, withClouds = true): Sky {
       uTime: { value: 0 },
       uCloud: { value: withClouds ? 1 : 0 },
       uCover: { value: 1 },
+      uStorm: { value: 0 },
       uSunAmt: { value: 1 },
       uSunCol: { value: new THREE.Color(0xffffff) },
       uStars: { value: 0 },
@@ -247,6 +318,7 @@ export function createSky(sunDir: THREE.Vector3, withClouds = true): Sky {
       (u.uCloudCol.value as THREE.Color).copy(l.cloudColor);
       // 云量：晴 0.75 → 雨 1.25，叠在贴图自身 alpha 上
       u.uCover.value = 0.6 + l.cloud * 0.85;
+      u.uStorm.value = l.storm;
     },
   };
 }

@@ -639,6 +639,7 @@ const skyLook = {
   stars: 0,
   cloud: 0.2,
   cloudColor,
+  storm: 0,
 };
 const WHITE = new THREE.Color(0xffffff);
 function applyLook() {
@@ -647,6 +648,9 @@ function applyLook() {
   skyLook.moonAmt = look.moonAmt;
   skyLook.stars = look.stars;
   skyLook.cloud = time.cloud;
+  // 雨云盖：天气云量 0.62（多云）→ 1（阵雨）之间起步，平滑长满
+  const _st = Math.min(1, Math.max(0, (time.cloud - 0.64) / 0.33));
+  skyLook.storm = _st * _st * (3 - 2 * _st);
   /* 云的受光色。关键是**亮度要跟地平线同源**：
    * 之前用 lightIntensity × 常数，夜里还剩 0.5 的乘子，云在夜空里是灰白的，
    * 地平线上方还会多出一条"白雾带"。改成按地平线色的线性亮度给，
