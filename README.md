@@ -26,6 +26,10 @@ three.js · TypeScript · Vite · 7.css。纯前端、无后端、无账号，�
 
 - **钓鱼手感**：按住左键蓄力 → 松手抛竿 → 咬钩点一下抬竿 → 搏斗时按住收线，
   在张力区间里走线（绿=收得动、黄=空转、红=快断）。线会真的从卷线器里出去、绕回线杯。
+- **上鱼动画**：收线完成时鱼被竿的惯性甩到镜头前，占半屏多亮个相（横屏约 56%、竖屏约 78% 画宽），
+  再荡回竿梢挂稳；整段用五次曲线按 G2 连续拼接（位置、速度、加速度在节点上都不跳）。
+  钓获卡等这段约 1.1 秒的动画演完才弹出。竖屏上卡片可点标题栏「—」收起，
+  左下角「上鱼 鱼名」标签点一下还原。
 - **一套时间**：一天 15 分钟。晨昏、日月沿固定弧线轮换，太阳 6:00 东升 18:00 西落，
   月亮 18:00 东升 6:00 西落；天气按马尔可夫链走晴 → 多云 → 阵雨。阵雨天会压上一整片
   低厚的灰云盖（约 98% 覆盖），雾更近、浪更碎，鱼口和鱼价也不同。
@@ -54,6 +58,7 @@ three.js · TypeScript · Vite · 7.css。纯前端、无后端、无账号，�
 | 点甲板物件 | 冷藏箱、饵盒、水桶、缆绳、塑料筐…… |
 | 冰舱面板「回港」/「挂机」 | 进港（卸货、卖鱼、买饵）/ 开关自动挂机 |
 | 冰舱标题栏的「—」 | 收起冰舱；同一个角上的「冰舱 3/12」点一下放回来 |
+| 钓获卡标题栏的「—」（竖屏） | 收起钓获卡；左下角「上鱼 鱼名」点一下还原 |
 | `M` | 静音 |
 | `Esc` | 关最上面一层界面 |
 
@@ -127,6 +132,11 @@ docs/screenshots/    README 用的截图
   雨天的阴云盖是 shader 里的 fbm，不占贴图。
 - 代码里所有鱼图都走 `src/ui/fishimg.ts`，不要在别处拼 URL。
 - 鱼名/数值不手写：`species.ts` 只写 26 个科与 54 个修饰词，其余由确定性哈希生成。
+- **真实鱼种科普底表（P1）**：`src/data/fish.zh.json` 收录 60 种中国近海与淡水代表种
+  （大黄鱼、小黄鱼、带鱼、真鲷、石斑、鲤鲫草鲢鳙、鳜、鳗鲡等），由 `node tools/fetch-fish.mjs` 生成。
+  分类、学名与 `gbif` / `worms` 来源 id 取 **GBIF Species API** 与 **WoRMS REST**（均为 CC BY 4.0）；
+  中文名、别名、分布、习性、特征、食用为本项目自写短句，不使用 FishBase / iNaturalist 的 CC BY-NC 内容。
+  目前是底表（P1），尚未替换 `species.ts` 里的程序化鱼种。
 - 音效由 WebAudio 实时合成，没有外部音频文件。
 
 ## 开发调试
@@ -144,6 +154,7 @@ docs/screenshots/    README 用的截图
 | `?reset=1` | 先清档再加载（无头截图会复用 profile） |
 | `?touch=1` | 强制触屏文案 |
 | `?holdhide=1` | 开局收起冰舱 |
+| `?demo=land&dbg=catch` | 直接上鱼并输出甩鱼动画进度/屏幕占比；加 `&catcht=0.45` 定格在某一秒 |
 
 竖屏自检：
 
@@ -154,5 +165,14 @@ node tools/shot.mjs "http://localhost:5173/?uidebug=1&touch=1" shots/p.png 390 8
 
 ## 许可
 
-代码以 [MIT](LICENSE) 许可发布。游戏内鱼侧视图与界面素材为本项目自制；
-如果替换为第三方图片或数据，请自行确认许可并在本文件注明。
+代码以 [MIT](LICENSE) 许可发布。游戏内鱼侧视图与界面素材为本项目自制。
+
+真实鱼种科普底表 `src/data/fish.zh.json` 的分类与学名数据来自：
+
+- **GBIF Backbone Taxonomy** — GBIF Secretariat (2026). *GBIF Backbone Taxonomy*.
+  https://doi.org/10.15468/39omei ，GBIF Species API（CC BY 4.0）；
+- **WoRMS** — WoRMS Editorial Board (2026). *World Register of Marine Species*.
+  https://www.marinespecies.org ，WoRMS REST API（CC BY 4.0）。
+
+中文名、别名、分布、习性、特征、食用等说明文字为项目自写；如再引入第三方图片或数据，
+请自行确认许可并在本文件注明。

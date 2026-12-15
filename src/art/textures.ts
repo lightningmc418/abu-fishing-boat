@@ -569,6 +569,54 @@ export function foamGrainTexture(): THREE.CanvasTexture {
 }
 
 /* ================================================================
+ * 搏斗水花
+ * ================================================================ */
+
+/**
+ * 鱼在水里翻腾时的白沫贴图（透明底，环形碎裂水花）。
+ *
+ * 之前直接画一圈实心白 RingGeometry，在 9m 外读成"水面漂着一个白盘子"。
+ * 改成噪点水沫：环形分布的白点和短弧、边缘随机散开，透明底，
+ * 叠在鱼身边才像被搅起来的水花而不是几何环。
+ */
+export function splashFoamTexture(): THREE.CanvasTexture {
+  return canvasTexWH(128, 128, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const r = rnd(311);
+    const cx = w / 2;
+    const cy = h / 2;
+    // 环带内密、内外稀的泡沫粒：越靠环中心越实
+    for (let i = 0; i < 760; i++) {
+      const a = r() * Math.PI * 2;
+      const band = 0.34 + (r() + r() - 1) * 0.16;
+      const rad = band * w;
+      const x = cx + Math.cos(a) * rad;
+      const y = cy + Math.sin(a) * rad;
+      const size = 0.5 + r() * 2.4;
+      const alpha = 0.18 + r() * 0.62;
+      ctx.fillStyle = `rgba(244,251,255,${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 零星甩出去的水珠（环内外都有，给"翻腾"的飞溅感）
+    for (let i = 0; i < 110; i++) {
+      const a = r() * Math.PI * 2;
+      const rad = (0.16 + r() * 0.32) * w;
+      const x = cx + Math.cos(a) * rad;
+      const y = cy + Math.sin(a) * rad;
+      ctx.strokeStyle = `rgba(250,254,255,${(0.25 + r() * 0.45).toFixed(2)})`;
+      ctx.lineWidth = 0.8 + r() * 1.1;
+      const len = 1.2 + r() * 2.6;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+      ctx.stroke();
+    }
+  });
+}
+
+/* ================================================================
  * 装备
  * ================================================================ */
 

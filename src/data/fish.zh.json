@@ -1,0 +1,2493 @@
+{
+  "meta": {
+    "schema": 1,
+    "updated": "2026-12-15",
+    "count": 60,
+    "licenseNote": "本项目代码以 MIT 发布；鱼种分类字段与来源 id 来自 CC BY 4.0 数据源，中文名、别名、分布、习性、特征、食用为项目自写短句（不搬运百科正文）。",
+    "sources": [
+      {
+        "name": "GBIF Species API",
+        "url": "https://api.gbif.org/v1/species",
+        "license": "CC BY 4.0",
+        "citation": "GBIF Secretariat (2026). GBIF Backbone Taxonomy. https://doi.org/10.15468/39omei"
+      },
+      {
+        "name": "WoRMS REST API",
+        "url": "https://www.marinespecies.org/rest/",
+        "license": "CC BY 4.0",
+        "citation": "WoRMS Editorial Board (2026). World Register of Marine Species. https://www.marinespecies.org"
+      }
+    ]
+  },
+  "species": [
+    {
+      "key": "larimichthys-crocea",
+      "name": "大黄鱼",
+      "alias": "黄鱼、黄花鱼",
+      "latin": "Larimichthys crocea",
+      "authority": "(Richardson, 1846)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "石首鱼科",
+        "genus": "黄鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Sciaenidae",
+        "genusLatin": "Larimichthys"
+      },
+      "lengthCm": [
+        30,
+        60
+      ],
+      "weightKg": [
+        0.3,
+        1.5
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk",
+        "night"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "黄海中部以南至南海近海，东海种群最盛。",
+      "habit": "暖温性近海中下层鱼类，成鱼结群洄游，繁殖季会发出“咕咕”的鸣声。",
+      "feature": "体延长而侧扁，头钝圆、口大，体背侧金黄，鳞片小而圆。",
+      "use": "肉质细嫩，清蒸、红烧或香煎皆宜，是我国传统海产。",
+      "sources": {
+        "gbif": 2400181,
+        "worms": 281271
+      }
+    },
+    {
+      "key": "larimichthys-polyactis",
+      "name": "小黄鱼",
+      "alias": "黄花鱼、小鲜",
+      "latin": "Larimichthys polyactis",
+      "authority": "(Bleeker, 1877)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "石首鱼科",
+        "genus": "黄鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Sciaenidae",
+        "genusLatin": "Larimichthys"
+      },
+      "lengthCm": [
+        18,
+        30
+      ],
+      "weightKg": [
+        0.08,
+        0.35
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "dusk",
+        "night"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "渤海、黄海至东海近海。",
+      "habit": "近底层鱼类，有季节性越冬与产卵洄游，常结群活动。",
+      "feature": "外形似大黄鱼但体形较小，鳞片较大，尾柄较短。",
+      "use": "肉嫩刺细，油炸、清蒸或晒成鱼鲞都常见。",
+      "sources": {
+        "gbif": 2400171,
+        "worms": 281273
+      }
+    },
+    {
+      "key": "pampus-argenteus",
+      "name": "银鲳",
+      "alias": "平鱼、白鲳、鲳鳊鱼",
+      "latin": "Pampus argenteus",
+      "authority": "(Euphrasen, 1788)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鲳科",
+        "genus": "鲳属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Stromateidae",
+        "genusLatin": "Pampus"
+      },
+      "lengthCm": [
+        20,
+        40
+      ],
+      "weightKg": [
+        0.3,
+        1.2
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "东海、南海近海，黄海也有分布。",
+      "habit": "近海中下层，喜成群在河口附近觅食。",
+      "feature": "体卵圆形、高而侧扁，银白光亮，背鳍与臀鳍镰刀状，尾鳍深叉。",
+      "use": "刺少肉嫩，清蒸或干煎都合适。",
+      "sources": {
+        "gbif": 2397682,
+        "worms": 127075
+      }
+    },
+    {
+      "key": "trichiurus-lepturus",
+      "name": "带鱼",
+      "alias": "牙带、刀鱼",
+      "latin": "Trichiurus lepturus",
+      "authority": "Linnaeus, 1758",
+      "classification": {
+        "order": "鲈形目",
+        "family": "带鱼科",
+        "genus": "带鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Trichiuridae",
+        "genusLatin": "Trichiurus"
+      },
+      "lengthCm": [
+        40,
+        110
+      ],
+      "weightKg": [
+        0.2,
+        1.5
+      ],
+      "rarity": "常见",
+      "active": [
+        "night",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy",
+        "rain"
+      ],
+      "layer": "mid",
+      "distribution": "黄海、东海至南海近海。",
+      "habit": "凶猛肉食性中下层鱼，常夜间上浮追食小鱼虾。",
+      "feature": "体侧扁如长带，银白无鳞，口大齿锐，尾端细如鞭。",
+      "use": "干煎、红烧或清蒸，是我国产量很大的经济鱼。",
+      "sources": {
+        "gbif": 2389407,
+        "worms": 127089
+      }
+    },
+    {
+      "key": "scomberomorus-niphonius",
+      "name": "蓝点马鲛",
+      "alias": "鲅鱼、马鲛",
+      "latin": "Scomberomorus niphonius",
+      "authority": "(Cuvier, 1832)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鲭科",
+        "genus": "马鲛属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Scombridae",
+        "genusLatin": "Scomberomorus"
+      },
+      "lengthCm": [
+        40,
+        90
+      ],
+      "weightKg": [
+        1,
+        5
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "黄渤海、东海。",
+      "habit": "中上层掠食鱼，游速快，常追击小鱼群。",
+      "feature": "体纺锤形，背部蓝黑带浅蓝横斑，吻尖、牙锋利。",
+      "use": "肉厚刺少，做鲅鱼饺子、熏鱼或红烧都常见。",
+      "sources": {
+        "gbif": 2374296,
+        "worms": 273817
+      }
+    },
+    {
+      "key": "scomber-japonicus",
+      "name": "日本鲭",
+      "alias": "鲐鱼、青花鱼",
+      "latin": "Scomber japonicus",
+      "authority": "Houttuyn, 1782",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鲭科",
+        "genus": "鲭属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Scombridae",
+        "genusLatin": "Scomber"
+      },
+      "lengthCm": [
+        22,
+        40
+      ],
+      "weightKg": [
+        0.2,
+        1
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "surface",
+      "distribution": "黄海、东海、南海。",
+      "habit": "中上层集群鱼类，季节性洄游明显。",
+      "feature": "体纺锤形，背侧青蓝带深色波状纹，腹侧银白。",
+      "use": "盐烤、醋渍或做罐头，油脂丰富。",
+      "sources": {
+        "gbif": 7599552,
+        "worms": 127022
+      }
+    },
+    {
+      "key": "decapterus-maruadsi",
+      "name": "蓝圆鲹",
+      "alias": "巴浪鱼、池鱼",
+      "latin": "Decapterus maruadsi",
+      "authority": "(Temminck & Schlegel, 1843)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鲹科",
+        "genus": "圆鲹属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Carangidae",
+        "genusLatin": "Decapterus"
+      },
+      "lengthCm": [
+        15,
+        30
+      ],
+      "weightKg": [
+        0.08,
+        0.35
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy",
+        "rain"
+      ],
+      "layer": "mid",
+      "distribution": "东海、南海近海。",
+      "habit": "中上层集群鱼类，有趋光性，常围绕礁区与河口活动。",
+      "feature": "体梭形侧扁，背侧蓝绿，尾柄上有一道棱鳞。",
+      "use": "干煎、煮汤或做鱼丸，是南方常见的“巴浪鱼”。",
+      "sources": {
+        "gbif": 2391036,
+        "worms": 273278
+      }
+    },
+    {
+      "key": "pagrus-major",
+      "name": "真鲷",
+      "alias": "加吉鱼、红立",
+      "latin": "Pagrus major",
+      "authority": "(Temminck & Schlegel, 1843)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鲷科",
+        "genus": "真鲷属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Sparidae",
+        "genusLatin": "Pagrus"
+      },
+      "lengthCm": [
+        30,
+        70
+      ],
+      "weightKg": [
+        0.5,
+        4
+      ],
+      "rarity": "稀有",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear"
+      ],
+      "layer": "bottom",
+      "distribution": "黄渤海、东海、南海近岸。",
+      "habit": "近岸礁石区底栖肉食鱼，喜食贝类与甲壳类。",
+      "feature": "体红色，背侧散布蓝绿色斑点，额高口小，尾鳍叉形。",
+      "use": "清蒸、刺身或盐烤，常上宴席。",
+      "sources": {
+        "gbif": 5210935,
+        "worms": 273976
+      }
+    },
+    {
+      "key": "acanthopagrus-schlegelii",
+      "name": "黑鲷",
+      "alias": "乌颊、黑加吉",
+      "latin": "Acanthopagrus schlegelii",
+      "authority": "(Bleeker, 1854)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鲷科",
+        "genus": "棘鲷属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Sparidae",
+        "genusLatin": "Acanthopagrus"
+      },
+      "lengthCm": [
+        20,
+        50
+      ],
+      "weightKg": [
+        0.3,
+        2.5
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "黄渤海、东海、南海近岸。",
+      "habit": "近岸礁石与堤坝附近的底层鱼，食性杂，也吃小鱼虾。",
+      "feature": "体灰黑带银，侧扁而高，背鳍硬棘发达。",
+      "use": "清蒸或红烧，也是海钓常见目标。",
+      "sources": {
+        "gbif": 4284635,
+        "worms": 293534
+      }
+    },
+    {
+      "key": "acanthopagrus-latus",
+      "name": "黄鳍棘鲷",
+      "alias": "黄脚立、黄鳍鲷",
+      "latin": "Acanthopagrus latus",
+      "authority": "(Houttuyn, 1782)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鲷科",
+        "genus": "棘鲷属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Sparidae",
+        "genusLatin": "Acanthopagrus"
+      },
+      "lengthCm": [
+        15,
+        35
+      ],
+      "weightKg": [
+        0.15,
+        1
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "东海以南海湾与河口，华南沿海常见。",
+      "habit": "近岸底层鱼，能进入咸淡水水域。",
+      "feature": "体银灰，腹鳍与臀鳍黄色，尾鳍边缘暗色，背鳍棘强硬。",
+      "use": "清蒸、香煎或做汤。",
+      "sources": {
+        "gbif": 2392281,
+        "worms": 218587
+      }
+    },
+    {
+      "key": "epinephelus-akaara",
+      "name": "赤点石斑鱼",
+      "alias": "花斑、红斑",
+      "latin": "Epinephelus akaara",
+      "authority": "(Temminck & Schlegel, 1842)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鮨科",
+        "genus": "石斑鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Serranidae",
+        "genusLatin": "Epinephelus"
+      },
+      "lengthCm": [
+        20,
+        45
+      ],
+      "weightKg": [
+        0.3,
+        1.5
+      ],
+      "rarity": "稀有",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear"
+      ],
+      "layer": "bottom",
+      "distribution": "东海、南海岩礁海区。",
+      "habit": "暖温性底层鱼，多独居在礁洞附近，肉食。",
+      "feature": "体红褐色，全身散布橙红色小斑点，口大。",
+      "use": "清蒸或红烧，是名贵食用鱼。",
+      "sources": {
+        "gbif": 2388493,
+        "worms": 273833
+      }
+    },
+    {
+      "key": "epinephelus-awoara",
+      "name": "青石斑鱼",
+      "alias": "青斑、青石斑",
+      "latin": "Epinephelus awoara",
+      "authority": "(Temminck & Schlegel, 1842)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鮨科",
+        "genus": "石斑鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Serranidae",
+        "genusLatin": "Epinephelus"
+      },
+      "lengthCm": [
+        20,
+        40
+      ],
+      "weightKg": [
+        0.2,
+        1.2
+      ],
+      "rarity": "少见",
+      "active": [
+        "dusk",
+        "night"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "黄渤海至南海近岸岩礁。",
+      "habit": "礁区底层鱼，昼伏夜出，肉食。",
+      "feature": "体青灰色，体侧有数条深色斜带，体表斑纹较细。",
+      "use": "清蒸最能吃出鲜味。",
+      "sources": {
+        "gbif": 2388451,
+        "worms": 273836
+      }
+    },
+    {
+      "key": "epinephelus-coioides",
+      "name": "斜带石斑鱼",
+      "alias": "石斑鱼、青斑",
+      "latin": "Epinephelus coioides",
+      "authority": "(Hamilton, 1822)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鮨科",
+        "genus": "石斑鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Serranidae",
+        "genusLatin": "Epinephelus"
+      },
+      "lengthCm": [
+        40,
+        100
+      ],
+      "weightKg": [
+        1.5,
+        15
+      ],
+      "rarity": "稀有",
+      "active": [
+        "dusk",
+        "night"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "南海、台湾海峡。",
+      "habit": "岩礁与珊瑚礁区底层肉食鱼，生长较快。",
+      "feature": "体淡褐色，体侧有数条深色斜带，头部与体侧带小斑点。",
+      "use": "清蒸或煲汤，养殖量也很大。",
+      "sources": {
+        "gbif": 2388213,
+        "worms": 218200
+      }
+    },
+    {
+      "key": "epinephelus-lanceolatus",
+      "name": "鞍带石斑鱼",
+      "alias": "龙趸、猪羔斑",
+      "latin": "Epinephelus lanceolatus",
+      "authority": "(Bloch, 1790)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鮨科",
+        "genus": "石斑鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Serranidae",
+        "genusLatin": "Epinephelus"
+      },
+      "lengthCm": [
+        100,
+        250
+      ],
+      "weightKg": [
+        30,
+        200
+      ],
+      "rarity": "珍稀",
+      "active": [
+        "dusk",
+        "night"
+      ],
+      "weather": [
+        "clear"
+      ],
+      "layer": "bottom",
+      "distribution": "南海、台湾沿海珊瑚礁区。",
+      "habit": "大型礁区肉食鱼，性迟缓但吞食范围大。",
+      "feature": "体巨大，体侧有不规则鞍状深斑，幼鱼偏黄色。",
+      "use": "巨物，清蒸或分切煲汤。",
+      "sources": {
+        "gbif": 2388587,
+        "worms": 218224
+      }
+    },
+    {
+      "key": "lateolabrax-maculatus",
+      "name": "花鲈",
+      "alias": "七星鲈、花寨",
+      "latin": "Lateolabrax maculatus",
+      "authority": null,
+      "classification": {
+        "order": "鲈形目",
+        "family": "花鲈科",
+        "genus": "花鲈属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Lateolabracidae",
+        "genusLatin": "Lateolabrax"
+      },
+      "lengthCm": [
+        40,
+        90
+      ],
+      "weightKg": [
+        1,
+        8
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk",
+        "night"
+      ],
+      "weather": [
+        "clear",
+        "cloudy",
+        "rain"
+      ],
+      "layer": "mid",
+      "distribution": "渤海至南海近岸与河口。",
+      "habit": "广盐性肉食鱼，常逆流进入淡水，性凶猛。",
+      "feature": "体延长侧扁，背侧青灰散布黑斑，口大、下颌稍突出。",
+      "use": "清蒸、红烧或做鱼片。",
+      "sources": {
+        "gbif": 2392025,
+        "worms": 1860501,
+        "gbifAccepted": "Lateolabrax japonicus",
+        "wormsAccepted": "Lateolabrax spilonotus"
+      }
+    },
+    {
+      "key": "siniperca-chuatsi",
+      "name": "鳜",
+      "alias": "桂鱼、季花鱼",
+      "latin": "Siniperca chuatsi",
+      "authority": "(Basilewsky, 1855)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鳜科",
+        "genus": "鳜属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Percichthyidae",
+        "genusLatin": "Siniperca"
+      },
+      "lengthCm": [
+        25,
+        50
+      ],
+      "weightKg": [
+        0.4,
+        2
+      ],
+      "rarity": "少见",
+      "active": [
+        "dusk",
+        "night"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "长江、珠江、黑龙江等水系。",
+      "habit": "淡水底层肉食鱼，喜藏在水草与石缝附近。",
+      "feature": "体侧扁而高，黄绿色带不规则黑斑，口大。",
+      "use": "臭鳜鱼、清蒸鳜鱼都是名菜。",
+      "sources": {
+        "gbif": 2380448,
+        "worms": 1021545
+      }
+    },
+    {
+      "key": "cyprinus-carpio",
+      "name": "鲤",
+      "alias": "鲤拐子、毛子",
+      "latin": "Cyprinus carpio",
+      "authority": "Linnaeus, 1758",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鲤科",
+        "genus": "鲤属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cyprinidae",
+        "genusLatin": "Cyprinus"
+      },
+      "lengthCm": [
+        30,
+        90
+      ],
+      "weightKg": [
+        0.5,
+        8
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy",
+        "rain"
+      ],
+      "layer": "bottom",
+      "distribution": "全国淡水水域。",
+      "habit": "底层杂食鱼，适应力强，常在泥底翻找食物。",
+      "feature": "体侧扁而厚，鳞片大，口角有须两对，背鳍较长。",
+      "use": "红烧、糖醋或做汤。",
+      "sources": {
+        "gbif": 4286975,
+        "worms": 154582
+      }
+    },
+    {
+      "key": "carassius-auratus",
+      "name": "鲫",
+      "alias": "鲫瓜子、月鲫",
+      "latin": "Carassius auratus",
+      "authority": "(Linnaeus, 1758)",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鲤科",
+        "genus": "鲫属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cyprinidae",
+        "genusLatin": "Carassius"
+      },
+      "lengthCm": [
+        12,
+        30
+      ],
+      "weightKg": [
+        0.1,
+        0.8
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy",
+        "rain"
+      ],
+      "layer": "bottom",
+      "distribution": "全国淡水水域。",
+      "habit": "底层杂食鱼，耐低氧，多在浅水与水草间觅食。",
+      "feature": "体侧扁背厚，无须，鳞片较大，尾鳍叉形。",
+      "use": "鲫鱼汤、红烧鲫鱼。",
+      "sources": {
+        "gbif": 4286942,
+        "worms": 154298
+      }
+    },
+    {
+      "key": "ctenopharyngodon-idella",
+      "name": "草鱼",
+      "alias": "鲩鱼、草鲩",
+      "latin": "Ctenopharyngodon idella",
+      "authority": "(Valenciennes, 1844)",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鲤科",
+        "genus": "草鱼属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cyprinidae",
+        "genusLatin": "Ctenopharyngodon"
+      },
+      "lengthCm": [
+        40,
+        100
+      ],
+      "weightKg": [
+        1,
+        12
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "长江、珠江等水系，南北均有养殖。",
+      "habit": "中下层草食鱼，常成群活动。",
+      "feature": "体长筒形，背青绿、腹部银白，无须。",
+      "use": "水煮鱼、酸菜鱼常用鱼种。",
+      "sources": {
+        "gbif": 2362030,
+        "worms": 154314
+      }
+    },
+    {
+      "key": "hypophthalmichthys-molitrix",
+      "name": "鲢",
+      "alias": "白鲢、跳鲢",
+      "latin": "Hypophthalmichthys molitrix",
+      "authority": "(Valenciennes, 1844)",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鲤科",
+        "genus": "鲢属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cyprinidae",
+        "genusLatin": "Hypophthalmichthys"
+      },
+      "lengthCm": [
+        40,
+        90
+      ],
+      "weightKg": [
+        1,
+        10
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "surface",
+      "distribution": "全国淡水水域，以长江中下游最典型。",
+      "habit": "中上层滤食性鱼，主食浮游植物，受惊善跳跃。",
+      "feature": "体侧扁，头较大，眼位低，鳞片细小。",
+      "use": "鱼头汤或做鱼丸。",
+      "sources": {
+        "gbif": 2362473,
+        "worms": 154319
+      }
+    },
+    {
+      "key": "hypophthalmichthys-nobilis",
+      "name": "鳙",
+      "alias": "花鲢、胖头鱼",
+      "latin": "Hypophthalmichthys nobilis",
+      "authority": "(Richardson, 1845)",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鲤科",
+        "genus": "鳙属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cyprinidae",
+        "genusLatin": "Hypophthalmichthys"
+      },
+      "lengthCm": [
+        40,
+        110
+      ],
+      "weightKg": [
+        1.5,
+        15
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "surface",
+      "distribution": "全国淡水水域。",
+      "habit": "中上层滤食性鱼，主食浮游动物。",
+      "feature": "头大而宽，俗称胖头鱼，体侧有不规则黑斑。",
+      "use": "剁椒鱼头、鱼头汤。",
+      "sources": {
+        "gbif": 2362486,
+        "worms": 154600
+      }
+    },
+    {
+      "key": "mylopharyngodon-piceus",
+      "name": "青鱼",
+      "alias": "乌青、螺蛳青",
+      "latin": "Mylopharyngodon piceus",
+      "authority": "(Richardson, 1846)",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鲤科",
+        "genus": "青鱼属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cyprinidae",
+        "genusLatin": "Mylopharyngodon"
+      },
+      "lengthCm": [
+        60,
+        130
+      ],
+      "weightKg": [
+        2,
+        20
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "长江、珠江水系。",
+      "habit": "中下层肉食鱼，喜食螺蛳、蚌类。",
+      "feature": "体长筒形，青黑色，咽喉齿坚硬。",
+      "use": "红烧、熏鱼。",
+      "sources": {
+        "gbif": 2362110,
+        "worms": 594789
+      }
+    },
+    {
+      "key": "megalobrama-amblycephala",
+      "name": "团头鲂",
+      "alias": "武昌鱼、团头鳊",
+      "latin": "Megalobrama amblycephala",
+      "authority": "Yih, 1955",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鲤科",
+        "genus": "鲂属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cyprinidae",
+        "genusLatin": "Megalobrama"
+      },
+      "lengthCm": [
+        25,
+        45
+      ],
+      "weightKg": [
+        0.3,
+        1.5
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "长江中下游湖泊。",
+      "habit": "中下层草食鱼，喜栖息水草较多的静水水域。",
+      "feature": "体高侧扁呈菱形，腹棱完整，肉细。",
+      "use": "清蒸武昌鱼。",
+      "sources": {
+        "gbif": 2362740,
+        "worms": 1014044
+      }
+    },
+    {
+      "key": "culter-alburnus",
+      "name": "翘嘴鲌",
+      "alias": "白鱼、鲌鱼",
+      "latin": "Culter alburnus",
+      "authority": "Basilewsky, 1855",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鲤科",
+        "genus": "鲌属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cyprinidae",
+        "genusLatin": "Culter"
+      },
+      "lengthCm": [
+        30,
+        90
+      ],
+      "weightKg": [
+        0.3,
+        6
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "surface",
+      "distribution": "全国江河湖泊。",
+      "habit": "中上层凶猛肉食鱼，游速快，善跳跃。",
+      "feature": "体细长侧扁，口上位，下颌上翘，银白。",
+      "use": "清蒸、干煎。",
+      "sources": {
+        "gbif": 2367642,
+        "worms": 1021471
+      }
+    },
+    {
+      "key": "parabramis-pekinensis",
+      "name": "鳊",
+      "alias": "长春鳊、鲂鱼",
+      "latin": "Parabramis pekinensis",
+      "authority": "(Basilewsky, 1855)",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鲤科",
+        "genus": "鳊属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cyprinidae",
+        "genusLatin": "Parabramis"
+      },
+      "lengthCm": [
+        20,
+        40
+      ],
+      "weightKg": [
+        0.2,
+        1.2
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "长江、黑龙江等水系。",
+      "habit": "中下层草食鱼。",
+      "feature": "体高侧扁呈菱形，头小，银灰色。",
+      "use": "清蒸、红烧。",
+      "sources": {
+        "gbif": 2362839,
+        "worms": 1013562
+      }
+    },
+    {
+      "key": "squaliobarbus-curriculus",
+      "name": "赤眼鳟",
+      "alias": "红眼鳟、红眼鱼",
+      "latin": "Squaliobarbus curriculus",
+      "authority": "(Richardson, 1846)",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鲤科",
+        "genus": "赤眼鳟属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cyprinidae",
+        "genusLatin": "Squaliobarbus"
+      },
+      "lengthCm": [
+        20,
+        45
+      ],
+      "weightKg": [
+        0.2,
+        1.5
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "长江、珠江水系。",
+      "habit": "中上层杂食鱼，常混在草鱼群中。",
+      "feature": "形似草鱼，眼上缘有红斑，体侧银白。",
+      "use": "清蒸、煮汤。",
+      "sources": {
+        "gbif": 2361909,
+        "worms": 1026703
+      }
+    },
+    {
+      "key": "tachysurus-fulvidraco",
+      "name": "黄颡鱼",
+      "alias": "黄骨、昂刺、嘎鱼",
+      "latin": "Tachysurus fulvidraco",
+      "authority": "(Richardson, 1846)",
+      "classification": {
+        "order": "鲇形目",
+        "family": "鲿科",
+        "genus": "黄颡鱼属",
+        "orderLatin": "Siluriformes",
+        "familyLatin": "Bagridae",
+        "genusLatin": "Tachysurus"
+      },
+      "lengthCm": [
+        10,
+        20
+      ],
+      "weightKg": [
+        0.05,
+        0.25
+      ],
+      "rarity": "常见",
+      "active": [
+        "dusk",
+        "night"
+      ],
+      "weather": [
+        "clear",
+        "cloudy",
+        "rain"
+      ],
+      "layer": "bottom",
+      "distribution": "全国淡水水域。",
+      "habit": "底层杂食鱼，昼伏夜出。",
+      "feature": "体无鳞，黄褐色，口周有须，背鳍与胸鳍硬棘带毒腺。",
+      "use": "煮汤、红烧，处理时小心硬棘。",
+      "sources": {
+        "gbif": 6168091,
+        "worms": 1022007
+      }
+    },
+    {
+      "key": "silurus-asotus",
+      "name": "鲇",
+      "alias": "土鲶、鲶巴郎",
+      "latin": "Silurus asotus",
+      "authority": "Linnaeus, 1758",
+      "classification": {
+        "order": "鲇形目",
+        "family": "鲇科",
+        "genus": "鲇属",
+        "orderLatin": "Siluriformes",
+        "familyLatin": "Siluridae",
+        "genusLatin": "Silurus"
+      },
+      "lengthCm": [
+        30,
+        80
+      ],
+      "weightKg": [
+        0.3,
+        4
+      ],
+      "rarity": "常见",
+      "active": [
+        "night",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy",
+        "rain"
+      ],
+      "layer": "bottom",
+      "distribution": "全国淡水水域。",
+      "habit": "底层肉食鱼，夜间活动，喜藏于洞穴。",
+      "feature": "体长无鳞，灰褐色带斑，头宽扁，口周有须。",
+      "use": "炖煮、红烧。",
+      "sources": {
+        "gbif": 2337594,
+        "worms": 1018214
+      }
+    },
+    {
+      "key": "misgurnus-anguillicaudatus",
+      "name": "泥鳅",
+      "alias": "鳅、鱼鳅",
+      "latin": "Misgurnus anguillicaudatus",
+      "authority": "(Cantor, 1842)",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鳅科",
+        "genus": "泥鳅属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cobitidae",
+        "genusLatin": "Misgurnus"
+      },
+      "lengthCm": [
+        8,
+        20
+      ],
+      "weightKg": [
+        0.01,
+        0.08
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy",
+        "rain"
+      ],
+      "layer": "bottom",
+      "distribution": "全国淡水水域。",
+      "habit": "底层小型鱼，耐低氧，常钻入泥中。",
+      "feature": "体细长圆柱形，黄褐色带黑斑，口周有须。",
+      "use": "红烧、煮汤。",
+      "sources": {
+        "gbif": 2367919,
+        "worms": 991279
+      }
+    },
+    {
+      "key": "monopterus-albus",
+      "name": "黄鳝",
+      "alias": "鳝鱼、鳝丝",
+      "latin": "Monopterus albus",
+      "authority": "(Zuiew, 1793)",
+      "classification": {
+        "order": "合鳃鱼目",
+        "family": "合鳃鱼科",
+        "genus": "黄鳝属",
+        "orderLatin": "Synbranchiformes",
+        "familyLatin": "Synbranchidae",
+        "genusLatin": "Monopterus"
+      },
+      "lengthCm": [
+        25,
+        70
+      ],
+      "weightKg": [
+        0.05,
+        0.5
+      ],
+      "rarity": "常见",
+      "active": [
+        "night",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy",
+        "rain"
+      ],
+      "layer": "bottom",
+      "distribution": "全国淡水水域。",
+      "habit": "底层穴居肉食鱼，夜间活动。",
+      "feature": "体细长似蛇、无鳞，黄褐色，无胸鳍与腹鳍。",
+      "use": "鳝丝、红烧鳝段。",
+      "sources": {
+        "gbif": 5204081,
+        "worms": 281590
+      }
+    },
+    {
+      "key": "anguilla-japonica",
+      "name": "日本鳗鲡",
+      "alias": "鳗鱼、白鳗",
+      "latin": "Anguilla japonica",
+      "authority": "Temminck & Schlegel, 1846",
+      "classification": {
+        "order": "鳗鲡目",
+        "family": "鳗鲡科",
+        "genus": "鳗鲡属",
+        "orderLatin": "Anguilliformes",
+        "familyLatin": "Anguillidae",
+        "genusLatin": "Anguilla"
+      },
+      "lengthCm": [
+        40,
+        90
+      ],
+      "weightKg": [
+        0.3,
+        1.5
+      ],
+      "rarity": "稀有",
+      "active": [
+        "night"
+      ],
+      "weather": [
+        "clear",
+        "cloudy",
+        "rain"
+      ],
+      "layer": "bottom",
+      "distribution": "长江、珠江等入海江河及沿海。",
+      "habit": "降海洄游鱼类，成鱼游向深海产卵。",
+      "feature": "体长圆筒形，背灰黑、腹白，无鳞。",
+      "use": "蒲烧、清蒸。",
+      "sources": {
+        "gbif": 5213022,
+        "worms": 271705
+      }
+    },
+    {
+      "key": "anguilla-marmorata",
+      "name": "花鳗鲡",
+      "alias": "鲈鳗、花鳗",
+      "latin": "Anguilla marmorata",
+      "authority": "Quoy & Gaimard, 1824",
+      "classification": {
+        "order": "鳗鲡目",
+        "family": "鳗鲡科",
+        "genus": "鳗鲡属",
+        "orderLatin": "Anguilliformes",
+        "familyLatin": "Anguillidae",
+        "genusLatin": "Anguilla"
+      },
+      "lengthCm": [
+        60,
+        150
+      ],
+      "weightKg": [
+        1,
+        12
+      ],
+      "rarity": "珍稀",
+      "active": [
+        "night"
+      ],
+      "weather": [
+        "rain",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "华南沿海、台湾及海南岛溪河。",
+      "habit": "大型降海洄游鱼类，多在夜间活动。",
+      "feature": "体大型，背侧黄褐带云状黑斑。",
+      "use": "属保护动物，误捕应放流。",
+      "sources": {
+        "gbif": 5213048,
+        "worms": 217457
+      }
+    },
+    {
+      "key": "gadus-macrocephalus",
+      "name": "太平洋鳕",
+      "alias": "大头鳕、鳕鱼",
+      "latin": "Gadus macrocephalus",
+      "authority": "Tilesius, 1810",
+      "classification": {
+        "order": "鳕形目",
+        "family": "鳕科",
+        "genus": "鳕属",
+        "orderLatin": "Gadiformes",
+        "familyLatin": "Gadidae",
+        "genusLatin": "Gadus"
+      },
+      "lengthCm": [
+        25,
+        70
+      ],
+      "weightKg": [
+        0.5,
+        4
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "黄海北部、渤海冷水区。",
+      "habit": "冷水性底层肉食鱼。",
+      "feature": "体延长，背鳍三个，颏部有一短须，灰褐色带斑。",
+      "use": "香煎、做鱼排。",
+      "sources": {
+        "gbif": 2415853,
+        "worms": 254538
+      }
+    },
+    {
+      "key": "mugil-cephalus",
+      "name": "鲻",
+      "alias": "乌鱼、乌鲻",
+      "latin": "Mugil cephalus",
+      "authority": "Linnaeus, 1758",
+      "classification": {
+        "order": "鲻形目",
+        "family": "鲻科",
+        "genus": "鲻属",
+        "orderLatin": "Mugiliformes",
+        "familyLatin": "Mugilidae",
+        "genusLatin": "Mugil"
+      },
+      "lengthCm": [
+        25,
+        70
+      ],
+      "weightKg": [
+        0.3,
+        4
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "surface",
+      "distribution": "黄渤海、东海、南海河口与近岸。",
+      "habit": "广盐性底层滤食鱼，常入河口。",
+      "feature": "体长梭形，背青灰、腹银白，眼大，体侧有纵纹。",
+      "use": "香煎、做鱼丸，鱼子也很常见。",
+      "sources": {
+        "gbif": 8189568,
+        "worms": 126983
+      }
+    },
+    {
+      "key": "planiliza-haematocheila",
+      "name": "鮻",
+      "alias": "梭鱼、红眼梭鲻",
+      "latin": "Planiliza haematocheila",
+      "authority": "(Temminck & Schlegel, 1845)",
+      "classification": {
+        "order": "鲻形目",
+        "family": "鲻科",
+        "genus": "鮻属",
+        "orderLatin": "Mugiliformes",
+        "familyLatin": "Mugilidae",
+        "genusLatin": "Planiliza"
+      },
+      "lengthCm": [
+        20,
+        60
+      ],
+      "weightKg": [
+        0.2,
+        2.5
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "黄渤海、东海近岸河口。",
+      "habit": "河口近岸底层鱼，耐低盐。",
+      "feature": "形似鲻但眼较小，尾鳍凹入，银白色。",
+      "use": "红烧、香煎。",
+      "sources": {
+        "gbif": 9377860,
+        "worms": 1509599,
+        "wormsAccepted": "Planiliza haematocheilus"
+      }
+    },
+    {
+      "key": "paralichthys-olivaceus",
+      "name": "牙鲆",
+      "alias": "比目鱼、左口鱼",
+      "latin": "Paralichthys olivaceus",
+      "authority": "(Temminck & Schlegel, 1846)",
+      "classification": {
+        "order": "鲽形目",
+        "family": "牙鲆科",
+        "genus": "牙鲆属",
+        "orderLatin": "Pleuronectiformes",
+        "familyLatin": "Paralichthyidae",
+        "genusLatin": "Paralichthys"
+      },
+      "lengthCm": [
+        30,
+        80
+      ],
+      "weightKg": [
+        0.5,
+        5
+      ],
+      "rarity": "少见",
+      "active": [
+        "dusk",
+        "night"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "黄渤海、东海沙泥底海区。",
+      "habit": "底层肉食鱼，常埋沙伏击猎物。",
+      "feature": "体扁平卵圆，两眼位于左侧，有眼侧灰褐带斑。",
+      "use": "清蒸、红烧。",
+      "sources": {
+        "gbif": 2408877,
+        "worms": 275816
+      }
+    },
+    {
+      "key": "cynoglossus-semilaevis",
+      "name": "半滑舌鳎",
+      "alias": "龙舌鱼、牛舌鳎",
+      "latin": "Cynoglossus semilaevis",
+      "authority": "Günther, 1873",
+      "classification": {
+        "order": "鲽形目",
+        "family": "舌鳎科",
+        "genus": "舌鳎属",
+        "orderLatin": "Pleuronectiformes",
+        "familyLatin": "Cynoglossidae",
+        "genusLatin": "Cynoglossus"
+      },
+      "lengthCm": [
+        30,
+        70
+      ],
+      "weightKg": [
+        0.3,
+        2.5
+      ],
+      "rarity": "稀有",
+      "active": [
+        "night",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "黄渤海沙泥底海区。",
+      "habit": "底层肉食鱼，适应较低水温。",
+      "feature": "体扁长如舌，两眼位于左侧，有眼侧褐灰带斑。",
+      "use": "清蒸、红烧，刺少肉细。",
+      "sources": {
+        "gbif": 2409626,
+        "worms": 274225
+      }
+    },
+    {
+      "key": "takifugu-rubripes",
+      "name": "红鳍东方鲀",
+      "alias": "河豚、艇巴",
+      "latin": "Takifugu rubripes",
+      "authority": "(Temminck & Schlegel, 1850)",
+      "classification": {
+        "order": "鲀形目",
+        "family": "鲀科",
+        "genus": "东方鲀属",
+        "orderLatin": "Tetraodontiformes",
+        "familyLatin": "Tetraodontidae",
+        "genusLatin": "Takifugu"
+      },
+      "lengthCm": [
+        30,
+        70
+      ],
+      "weightKg": [
+        0.5,
+        4
+      ],
+      "rarity": "稀有",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "黄渤海、东海近海。",
+      "habit": "近海底层肉食鱼，遇险会把身体鼓成球。",
+      "feature": "体圆润，背黑褐、腹白，胸鳍后有一黑斑，内脏含河豚毒素。",
+      "use": "须由专业人员处理后方可食用。",
+      "sources": {
+        "gbif": 2407604,
+        "worms": 278428
+      }
+    },
+    {
+      "key": "thamnaconus-modestus",
+      "name": "绿鳍马面鲀",
+      "alias": "剥皮鱼、马面鱼",
+      "latin": "Thamnaconus modestus",
+      "authority": "(Günther, 1877)",
+      "classification": {
+        "order": "鲀形目",
+        "family": "单角鲀科",
+        "genus": "马面鲀属",
+        "orderLatin": "Tetraodontiformes",
+        "familyLatin": "Monacanthidae",
+        "genusLatin": "Thamnaconus"
+      },
+      "lengthCm": [
+        18,
+        35
+      ],
+      "weightKg": [
+        0.1,
+        0.6
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "黄海、东海近海。",
+      "habit": "近海底层鱼，常结成大群。",
+      "feature": "体侧扁呈菱形，皮厚无鳞，背鳍第一鳍棘粗长。",
+      "use": "剥皮后干煎或香烤。",
+      "sources": {
+        "gbif": 2406652,
+        "worms": 277210
+      }
+    },
+    {
+      "key": "thunnus-albacares",
+      "name": "黄鳍金枪鱼",
+      "alias": "黄鳍吞拿",
+      "latin": "Thunnus albacares",
+      "authority": "(Bonnaterre, 1788)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鲭科",
+        "genus": "金枪鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Scombridae",
+        "genusLatin": "Thunnus"
+      },
+      "lengthCm": [
+        100,
+        200
+      ],
+      "weightKg": [
+        15,
+        100
+      ],
+      "rarity": "稀有",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear"
+      ],
+      "layer": "surface",
+      "distribution": "南海、台湾以东外海。",
+      "habit": "大洋性上层鱼，高速洄游，常随暖流活动。",
+      "feature": "体纺锤形，背部深蓝，背鳍、腹鳍及臀鳍黄色，尾柄细。",
+      "use": "刺身、生食或做鱼排。",
+      "sources": {
+        "gbif": 2374013,
+        "worms": 127027
+      }
+    },
+    {
+      "key": "thunnus-orientalis",
+      "name": "太平洋蓝鳍金枪鱼",
+      "alias": "黑鲔、蓝鳍吞拿",
+      "latin": "Thunnus orientalis",
+      "authority": "(Temminck & Schlegel, 1844)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鲭科",
+        "genus": "金枪鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Scombridae",
+        "genusLatin": "Thunnus"
+      },
+      "lengthCm": [
+        150,
+        300
+      ],
+      "weightKg": [
+        60,
+        300
+      ],
+      "rarity": "珍稀",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear"
+      ],
+      "layer": "mid",
+      "distribution": "黄东海、西北太平洋。",
+      "habit": "大洋性鱼，季节性洄游，可作长距离跨洋移动。",
+      "feature": "体粗壮，背侧蓝黑、腹部银白，尾柄有隆起脊。",
+      "use": "刺身、寿司，属高价值渔获。",
+      "sources": {
+        "gbif": 2374058,
+        "worms": 273823
+      }
+    },
+    {
+      "key": "katsuwonus-pelamis",
+      "name": "鲣",
+      "alias": "正鲣、柴鱼",
+      "latin": "Katsuwonus pelamis",
+      "authority": "(Linnaeus, 1758)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鲭科",
+        "genus": "鲣属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Scombridae",
+        "genusLatin": "Katsuwonus"
+      },
+      "lengthCm": [
+        40,
+        90
+      ],
+      "weightKg": [
+        1.5,
+        10
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "surface",
+      "distribution": "南海、台湾以东外海。",
+      "habit": "大洋性上层鱼，结成大群追食小鱼。",
+      "feature": "体纺锤形，背侧蓝黑有纵纹，腹部银白，尾鳍新月形。",
+      "use": "制作鲣节、刺身或罐头。",
+      "sources": {
+        "gbif": 2374191,
+        "worms": 127018
+      }
+    },
+    {
+      "key": "sardinops-sagax",
+      "name": "远东拟沙丁鱼",
+      "alias": "沙丁鱼、鰯",
+      "latin": "Sardinops sagax",
+      "authority": "(Jenyns, 1842)",
+      "classification": {
+        "order": "鲱形目",
+        "family": "鲱科",
+        "genus": "拟沙丁鱼属",
+        "orderLatin": "Clupeiformes",
+        "familyLatin": "Clupeidae",
+        "genusLatin": "Sardinops"
+      },
+      "lengthCm": [
+        15,
+        30
+      ],
+      "weightKg": [
+        0.05,
+        0.25
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "surface",
+      "distribution": "黄渤海、东海近海。",
+      "habit": "中上层集群鱼类，随水温变化洄游。",
+      "feature": "体侧扁梭形，背青绿、腹银白，体侧有一列小斑点。",
+      "use": "罐头、盐烤或做饵料。",
+      "sources": {
+        "gbif": 2412583,
+        "worms": 217452
+      }
+    },
+    {
+      "key": "engraulis-japonicus",
+      "name": "鳀",
+      "alias": "鳀鱼、海蜒",
+      "latin": "Engraulis japonicus",
+      "authority": "Temminck & Schlegel, 1846",
+      "classification": {
+        "order": "鲱形目",
+        "family": "鳀科",
+        "genus": "鳀属",
+        "orderLatin": "Clupeiformes",
+        "familyLatin": "Engraulidae",
+        "genusLatin": "Engraulis"
+      },
+      "lengthCm": [
+        8,
+        16
+      ],
+      "weightKg": [
+        0.005,
+        0.03
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "surface",
+      "distribution": "黄渤海、东海。",
+      "habit": "中上层小型鱼，常密集成群。",
+      "feature": "体细长侧扁，背黑褐、腹银白，口大。",
+      "use": "做鱼露、晒鱼干或作饵料。",
+      "sources": {
+        "gbif": 2413997,
+        "worms": 219984
+      }
+    },
+    {
+      "key": "setipinna-taty",
+      "name": "黄鲫",
+      "alias": "黄雀、黄鲫鱼",
+      "latin": "Setipinna taty",
+      "authority": "(Valenciennes, 1848)",
+      "classification": {
+        "order": "鲱形目",
+        "family": "鳀科",
+        "genus": "黄鲫属",
+        "orderLatin": "Clupeiformes",
+        "familyLatin": "Engraulidae",
+        "genusLatin": "Setipinna"
+      },
+      "lengthCm": [
+        10,
+        20
+      ],
+      "weightKg": [
+        0.02,
+        0.1
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "黄渤海、东海近海。",
+      "habit": "近海中上层小鱼，常集群活动。",
+      "feature": "体侧扁，背青黄、腹银白，口小。",
+      "use": "油炸或晒干，是常见小杂鱼。",
+      "sources": {
+        "gbif": 2413827,
+        "worms": 282768
+      }
+    },
+    {
+      "key": "coilia-nasus",
+      "name": "刀鲚",
+      "alias": "刀鱼、鲚鱼",
+      "latin": "Coilia nasus",
+      "authority": "Temminck & Schlegel, 1846",
+      "classification": {
+        "order": "鲱形目",
+        "family": "鳀科",
+        "genus": "鲚属",
+        "orderLatin": "Clupeiformes",
+        "familyLatin": "Engraulidae",
+        "genusLatin": "Coilia"
+      },
+      "lengthCm": [
+        15,
+        35
+      ],
+      "weightKg": [
+        0.05,
+        0.3
+      ],
+      "rarity": "稀有",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "长江中下游及河口。",
+      "habit": "溯河洄游鱼类，春季上溯产卵。",
+      "feature": "体侧扁长如刀，背青灰、腹银白，尾细长。",
+      "use": "清蒸或红烧，是“长江三鲜”之一。",
+      "sources": {
+        "gbif": 2413717,
+        "worms": 279083
+      }
+    },
+    {
+      "key": "plecoglossus-altivelis",
+      "name": "香鱼",
+      "alias": "香鱼、年鱼",
+      "latin": "Plecoglossus altivelis",
+      "authority": "(Temminck & Schlegel, 1846)",
+      "classification": {
+        "order": "胡瓜鱼目",
+        "family": "香鱼科",
+        "genus": "香鱼属",
+        "orderLatin": "Osmeriformes",
+        "familyLatin": "Plecoglossidae",
+        "genusLatin": "Plecoglossus"
+      },
+      "lengthCm": [
+        12,
+        25
+      ],
+      "weightKg": [
+        0.05,
+        0.2
+      ],
+      "rarity": "稀有",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "东南沿海溪流与河口。",
+      "habit": "溯河洄游，幼鱼入河生长，寿命多约一年。",
+      "feature": "体细长侧扁，背青褐带小斑点，腹银白。",
+      "use": "盐烤香鱼，肉带清香。",
+      "sources": {
+        "gbif": 4283980,
+        "worms": 293715
+      }
+    },
+    {
+      "key": "protosalanx-hyalocranius",
+      "name": "大银鱼",
+      "alias": "银鱼、面条鱼",
+      "latin": "Protosalanx hyalocranius",
+      "authority": "(Abbott, 1901)",
+      "classification": {
+        "order": "胡瓜鱼目",
+        "family": "银鱼科",
+        "genus": "大银鱼属",
+        "orderLatin": "Osmeriformes",
+        "familyLatin": "Salangidae",
+        "genusLatin": "Protosalanx"
+      },
+      "lengthCm": [
+        8,
+        16
+      ],
+      "weightKg": [
+        0.005,
+        0.02
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "黄渤海、东海河口及部分湖泊。",
+      "habit": "江海洄游的小型鱼，常在水体中上层活动。",
+      "feature": "体细长半透明，无鳞，银白色。",
+      "use": "银鱼炒蛋、银鱼羹。",
+      "sources": {
+        "gbif": 2411034,
+        "worms": 315539,
+        "wormsAccepted": "Salanx chinensis"
+      }
+    },
+    {
+      "key": "elopichthys-bambusa",
+      "name": "鳡",
+      "alias": "鳡鱼、黄钻",
+      "latin": "Elopichthys bambusa",
+      "authority": "(Richardson, 1845)",
+      "classification": {
+        "order": "鲤形目",
+        "family": "鲤科",
+        "genus": "鳡属",
+        "orderLatin": "Cypriniformes",
+        "familyLatin": "Cyprinidae",
+        "genusLatin": "Elopichthys"
+      },
+      "lengthCm": [
+        40,
+        120
+      ],
+      "weightKg": [
+        1,
+        15
+      ],
+      "rarity": "稀有",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "长江、珠江、黑龙江等水系。",
+      "habit": "中上层凶猛肉食鱼，游速极快。",
+      "feature": "体细长如梭，背青黄、腹白，口大无须。",
+      "use": "红烧、清蒸。",
+      "sources": {
+        "gbif": 2362832,
+        "worms": 1022039
+      }
+    },
+    {
+      "key": "trachidermus-fasciatus",
+      "name": "松江鲈",
+      "alias": "四鳃鲈、松江鱼",
+      "latin": "Trachidermus fasciatus",
+      "authority": "Heckel, 1837",
+      "classification": {
+        "order": "鲉形目",
+        "family": "杜父鱼科",
+        "genus": "松江鲈属",
+        "orderLatin": "Scorpaeniformes",
+        "familyLatin": "Cottidae",
+        "genusLatin": "Trachidermus"
+      },
+      "lengthCm": [
+        8,
+        15
+      ],
+      "weightKg": [
+        0.02,
+        0.08
+      ],
+      "rarity": "珍稀",
+      "active": [
+        "night",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "长江口、黄渤海沿海。",
+      "habit": "降海洄游的小型底栖鱼。",
+      "feature": "体前部平扁、后部侧扁，无鳞，鳃盖及背侧有斑纹。",
+      "use": "肉质细嫩，为传统名鱼；野生种群需保护。",
+      "sources": {
+        "gbif": 2333985,
+        "worms": 283028
+      }
+    },
+    {
+      "key": "miichthys-miiuy",
+      "name": "鮸",
+      "alias": "米鱼、鮸鱼",
+      "latin": "Miichthys miiuy",
+      "authority": "(Basilewsky, 1855)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "石首鱼科",
+        "genus": "鮸属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Sciaenidae",
+        "genusLatin": "Miichthys"
+      },
+      "lengthCm": [
+        40,
+        80
+      ],
+      "weightKg": [
+        1,
+        6
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "东海、南海近海。",
+      "habit": "近海底层肉食鱼。",
+      "feature": "体延长侧扁，背灰褐、腹白，耳石发达。",
+      "use": "鮸鱼丸、清蒸。",
+      "sources": {
+        "gbif": 2400355,
+        "worms": 281574
+      }
+    },
+    {
+      "key": "nibea-albiflora",
+      "name": "黄姑鱼",
+      "alias": "黄姑、黄姑子",
+      "latin": "Nibea albiflora",
+      "authority": "(Richardson, 1846)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "石首鱼科",
+        "genus": "黄姑鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Sciaenidae",
+        "genusLatin": "Nibea"
+      },
+      "lengthCm": [
+        20,
+        45
+      ],
+      "weightKg": [
+        0.2,
+        1.5
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "黄渤海、东海近海。",
+      "habit": "近海中下层鱼类，常结群活动。",
+      "feature": "体侧扁，背青灰、腹银白，体侧有细斜纹。",
+      "use": "清蒸、红烧。",
+      "sources": {
+        "gbif": 2399776,
+        "worms": 281747
+      }
+    },
+    {
+      "key": "collichthys-lucidus",
+      "name": "棘头梅童鱼",
+      "alias": "梅童、梅子鱼",
+      "latin": "Collichthys lucidus",
+      "authority": "(Richardson, 1844)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "石首鱼科",
+        "genus": "梅童鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Sciaenidae",
+        "genusLatin": "Collichthys"
+      },
+      "lengthCm": [
+        8,
+        16
+      ],
+      "weightKg": [
+        0.02,
+        0.1
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "黄海、东海、南海近岸河口。",
+      "habit": "河口浅海底层小型鱼。",
+      "feature": "体小延长，头大钝圆，灰黄带褐。",
+      "use": "油炸、清蒸，肉嫩。",
+      "sources": {
+        "gbif": 2399642,
+        "worms": 280361
+      }
+    },
+    {
+      "key": "nemipterus-virgatus",
+      "name": "金线鱼",
+      "alias": "红衫鱼、红哥鲤",
+      "latin": "Nemipterus virgatus",
+      "authority": "(Houttuyn, 1782)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "金线鱼科",
+        "genus": "金线鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Nemipteridae",
+        "genusLatin": "Nemipterus"
+      },
+      "lengthCm": [
+        15,
+        30
+      ],
+      "weightKg": [
+        0.1,
+        0.5
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "bottom",
+      "distribution": "东海、南海近海。",
+      "habit": "近海底层鱼类。",
+      "feature": "体侧扁延长，背红褐、腹银白，体侧有几条黄色纵线。",
+      "use": "清蒸、香煎。",
+      "sources": {
+        "gbif": 2380054,
+        "worms": 278133
+      }
+    },
+    {
+      "key": "clupea-pallasii",
+      "name": "太平洋鲱",
+      "alias": "鲱鱼、黄线鲱",
+      "latin": "Clupea pallasii",
+      "authority": "Valenciennes, 1847",
+      "classification": {
+        "order": "鲱形目",
+        "family": "鲱科",
+        "genus": "鲱属",
+        "orderLatin": "Clupeiformes",
+        "familyLatin": "Clupeidae",
+        "genusLatin": "Clupea"
+      },
+      "lengthCm": [
+        20,
+        40
+      ],
+      "weightKg": [
+        0.2,
+        0.8
+      ],
+      "rarity": "少见",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "mid",
+      "distribution": "黄海冷水区。",
+      "habit": "冷水性中上层鱼，集群活动。",
+      "feature": "体侧扁纺锤形，背青蓝、腹银白，鳞片易脱落。",
+      "use": "盐渍、烤制或做罐头。",
+      "sources": {
+        "gbif": 4284072,
+        "worms": 151159
+      }
+    },
+    {
+      "key": "konosirus-punctatus",
+      "name": "斑鰶",
+      "alias": "花鰶、油筒鱼",
+      "latin": "Konosirus punctatus",
+      "authority": "(Temminck & Schlegel, 1846)",
+      "classification": {
+        "order": "鲱形目",
+        "family": "鲱科",
+        "genus": "鰶属",
+        "orderLatin": "Clupeiformes",
+        "familyLatin": "Clupeidae",
+        "genusLatin": "Konosirus"
+      },
+      "lengthCm": [
+        12,
+        25
+      ],
+      "weightKg": [
+        0.05,
+        0.3
+      ],
+      "rarity": "常见",
+      "active": [
+        "dawn",
+        "day"
+      ],
+      "weather": [
+        "clear",
+        "cloudy"
+      ],
+      "layer": "surface",
+      "distribution": "黄渤海、东海近岸。",
+      "habit": "近海中上层鱼，常进入河口。",
+      "feature": "体侧扁，背青绿、腹银白，体侧有一块大黑斑。",
+      "use": "红烧、晒干。",
+      "sources": {
+        "gbif": 2413040,
+        "worms": 281225
+      }
+    },
+    {
+      "key": "muraenesox-cinereus",
+      "name": "海鳗",
+      "alias": "牙鳗、海鳗鲡",
+      "latin": "Muraenesox cinereus",
+      "authority": "(Forsskål, 1775)",
+      "classification": {
+        "order": "鳗鲡目",
+        "family": "海鳗科",
+        "genus": "海鳗属",
+        "orderLatin": "Anguilliformes",
+        "familyLatin": "Muraenesocidae",
+        "genusLatin": "Muraenesox"
+      },
+      "lengthCm": [
+        50,
+        130
+      ],
+      "weightKg": [
+        0.5,
+        8
+      ],
+      "rarity": "少见",
+      "active": [
+        "night",
+        "dusk"
+      ],
+      "weather": [
+        "clear",
+        "cloudy",
+        "rain"
+      ],
+      "layer": "bottom",
+      "distribution": "黄海、东海、南海近海。",
+      "habit": "近海底层肉食鱼，性凶猛。",
+      "feature": "体长圆柱形，无鳞，背灰褐、腹白，牙齿尖锐。",
+      "use": "鳗鱼羹、红烧。",
+      "sources": {
+        "gbif": 2405369,
+        "worms": 126296
+      }
+    },
+    {
+      "key": "thunnus-obesus",
+      "name": "大眼金枪鱼",
+      "alias": "大目鲔、大眼吞拿",
+      "latin": "Thunnus obesus",
+      "authority": "(Lowe, 1839)",
+      "classification": {
+        "order": "鲈形目",
+        "family": "鲭科",
+        "genus": "金枪鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Scombridae",
+        "genusLatin": "Thunnus"
+      },
+      "lengthCm": [
+        100,
+        200
+      ],
+      "weightKg": [
+        30,
+        150
+      ],
+      "rarity": "稀有",
+      "active": [
+        "dawn",
+        "dusk"
+      ],
+      "weather": [
+        "clear"
+      ],
+      "layer": "mid",
+      "distribution": "南海、台湾以东外海。",
+      "habit": "大洋性鱼，常在较深水层活动，昼夜垂直移动。",
+      "feature": "体粗壮圆润，眼大，背蓝黑、腹白。",
+      "use": "刺身或罐头。",
+      "sources": {
+        "gbif": 2373996,
+        "worms": 127028
+      }
+    },
+    {
+      "key": "xiphias-gladius",
+      "name": "剑鱼",
+      "alias": "剑鱼、箭鱼",
+      "latin": "Xiphias gladius",
+      "authority": "Linnaeus, 1758",
+      "classification": {
+        "order": "鲈形目",
+        "family": "剑鱼科",
+        "genus": "剑鱼属",
+        "orderLatin": "Perciformes",
+        "familyLatin": "Xiphiidae",
+        "genusLatin": "Xiphias"
+      },
+      "lengthCm": [
+        150,
+        300
+      ],
+      "weightKg": [
+        50,
+        300
+      ],
+      "rarity": "珍稀",
+      "active": [
+        "dusk",
+        "night"
+      ],
+      "weather": [
+        "clear"
+      ],
+      "layer": "mid",
+      "distribution": "南海、台湾以东外海。",
+      "habit": "大洋性上层凶猛鱼，游速极快。",
+      "feature": "上颌延长成剑状，体流线形，背蓝黑、腹银白。",
+      "use": "煎鱼排、刺身。",
+      "sources": {
+        "gbif": 2397850,
+        "worms": 127094
+      }
+    },
+    {
+      "key": "mola-mola",
+      "name": "翻车鲀",
+      "alias": "翻车鱼、曼波鱼",
+      "latin": "Mola mola",
+      "authority": "(Linnaeus, 1758)",
+      "classification": {
+        "order": "鲀形目",
+        "family": "翻车鲀科",
+        "genus": "翻车鲀属",
+        "orderLatin": "Tetraodontiformes",
+        "familyLatin": "Molidae",
+        "genusLatin": "Mola"
+      },
+      "lengthCm": [
+        100,
+        300
+      ],
+      "weightKg": [
+        200,
+        2000
+      ],
+      "rarity": "传说",
+      "active": [
+        "day",
+        "dusk"
+      ],
+      "weather": [
+        "clear"
+      ],
+      "layer": "surface",
+      "distribution": "南海、台湾以东外海。",
+      "habit": "大洋性鱼类，常侧浮水面晒太阳，主食水母。",
+      "feature": "体侧扁近圆形似盘，背鳍与臀鳍高长，尾鳍退化。",
+      "use": "体大肉少，多作观赏或放流。",
+      "sources": {
+        "gbif": 5213725,
+        "worms": 127405
+      }
+    }
+  ]
+}

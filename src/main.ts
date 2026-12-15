@@ -16,7 +16,7 @@ import { shadowBlob } from './scene/shadow';
 import { Pipeline } from './core/pipeline';
 import { createHud } from './ui/hud';
 import { Screens } from './ui/screens';
-import { RodRig } from './fishing/rig';
+import { RodRig, CATCH_CARD_DELAY_MS } from './fishing/rig';
 import { FishingGame } from './fishing/game';
 import { SPECIES, speciesById } from './fishing/species';
 import { Sfx } from './audio/sfx';
@@ -222,6 +222,8 @@ if (new URLSearchParams(location.search).get('reset') === '1') {
 economy.load();
 
 const rig = new RodRig(scene, camera);
+/** 钓获卡延时令牌：同一时间只认最新一竿 */
+let catchToken = 0;
 const game = new FishingGame(rig, camera, {
   onCast: () => sfx.cast(),
   onSplash: () => sfx.splash(),
@@ -243,9 +245,10 @@ const game = new FishingGame(rig, camera, {
     }
     for (const a of checkAchievements(economy)) hud.toast(`成就 · ${a.name}`);
     if (economy.isFull) hud.toast('冰舱满了，回港卸货');
-    /* 自动挂机时卡片只停留 1.6 秒就自己收走，不然挂在竿上挡住下一竿；
-     * 用 once 保证"手动点掉"和"定时收走"只生效一次（否则第二次 reset
-     * 会把自动竿刚抛出去的新一竿打断） */
+    /* 卡片要等动画亮完再弹：先看鱼被甩到脸前亮相、再摆回竿梢（rig 里约 1.1 秒），
+     * 竖屏卡片居中才不会第一时间糊住鱼。只认最新一竿（catchToken）——
+     * 自检/意外 reset 在延时里发生的话，到点发现 phase 不是 landed 就不弹。 */
+    const token = ++catchToken;
     let closed = false;
     const closeCard = () => {
       if (closed) return;
@@ -253,8 +256,12 @@ const game = new FishingGame(rig, camera, {
       hud.hideCatch();
       game.reset();
     };
-    hud.showCatch(info, closeCard);
-    if (game.isAuto) window.setTimeout(closeCard, 1600);
+    window.setTimeout(() => {
+      if (closed || token !== catchToken || game.getPhase() !== 'landed') return;
+      hud.showCatch(info, closeCard);
+      // 自动挂机时卡片只停 1.6 秒（从真正弹出来算起）
+      if (game.isAuto) window.setTimeout(closeCard, 1600);
+    }, CATCH_CARD_DELAY_MS);
   },
   env: () => ({ phase: time.phase, weather: time.weather, level: economy.level.level }),
   priceMul: () => time.priceMul,
@@ -810,7 +817,10 @@ function tick() {
   // 无头截图：状态由 debugSettle 一次性摆好，不依赖时间推进
   if (demo === 'land' && demoStep === 0 && frameCount > 2) {
     demoStep = 1;
-    game.debugLand();
+    game.debugLand(t);
+    // ?demo=land&catcht=0.45：把甩鱼动画定在那一秒（逐帧核对用）
+    const ct = query.get('catcht');
+    if (ct !== null) game.debugCatchAt(Number(ct));
   }
 
   if (demoSettle && demoStep === 0 && frameCount > 2) {
@@ -1143,6 +1153,17 @@ if (query.get('dbg') === 'rod') {
   window.setInterval(() => {
     el.textContent = JSON.stringify(game.debugRod());
   }, 120);
+}
+
+// ?dbg=catch：上鱼甩鱼动画的进度、鱼在屏幕上的占比（验证"甩到脸前、看着很大"）
+if (query.get('dbg') === 'catch') {
+  const el = document.createElement('pre');
+  el.id = 'catch-dbg';
+  el.style.cssText = 'position:fixed;left:0;top:0;z-index:99;font-size:11px;opacity:.01;pointer-events:none';
+  document.body.appendChild(el);
+  window.setInterval(() => {
+    el.textContent = game.catchDebug();
+  }, 40);
 }
 
 tick();

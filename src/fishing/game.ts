@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { RodRig } from './rig';
+import { CATCH_STOP, type RodRig } from './rig';
 import { surfaceHeightAt, FLOAT_DRAFT } from './wave';
 import { pickSpecies, rarityRank, type CatchInfo, type PickEnv, type Species } from './species';
 import { measure } from '../game/fishvalue';
@@ -166,6 +166,8 @@ export class FishingGame {
   private bend = -0.055;
   private bendVel = 0;
   private load = 0.15;
+  /** 上鱼后经过的秒数：给竿的"提鱼余势"用（见 animateRod） */
+  private landClock = 0;
   /** 鱼的冲刺量 0~1：搏斗时叠在姿态上，鱼一冲竿就被拽下去 */
   private surge = 0;
 
@@ -399,10 +401,12 @@ export class FishingGame {
   private land() {
     this.phase = 'landed';
     this.rig.setFloatVisible(false);
-    this.rig.setRod(0.52, 0.02, -0.06);
-    this.rig.setBend(-0.16);
+    /* 提竿的惯性：给弯曲弹簧一记向上的冲量，竿梢先被带过去再回稳；
+     * 同时 landClock 归零，animateRod 在后面同步"甩竿 → 停杆 → 余振"。 */
+    this.landClock = 0;
+    this.bendVel += 2.15;
     const s = this.hooked!;
-    // 鱼挂在钩上，挣扎到玩家点掉卡片为止
+    // 鱼被甩到脸前亮相、再荡回竿梢挂稳（动画在 rig.updateCatch）
     this.rig.hangCatch(s, this.hookedMass);
     const rank = rarityRank(s.rarity);
     const bonus = 1 + rank * 0.16;
@@ -434,6 +438,16 @@ export class FishingGame {
     this.bendVel = 0;
     this.rig.setLineSag(0.22);
     this.hooks.onMiss?.(reason);
+  }
+
+  /** 调试：上鱼动画进度与屏幕占比（?dbg=catch） */
+  catchDebug(): string {
+    return this.rig.catchDebug();
+  }
+
+  /** 调试：把上鱼甩鱼动画定在某一秒（?catcht=0.4） */
+  debugCatchAt(t: number | null) {
+    this.rig.debugCatchAt(t);
   }
 
   /** 调试用：直接抛竿（绕过蓄力输入），供无头截图使用 */
@@ -510,11 +524,31 @@ export class FishingGame {
   }
 
   /** 调试用：直接摆成"刚上鱼"（挂鱼 + 卡片），核对挣扎与卡片排版 */
-  debugLand() {
+  debugLand(time = 0) {
     const env = this.hooks.env?.() ?? { phase: 'day' as const, weather: 'clear' as const, level: 1 };
     this.hooked = pickSpecies(Math.random, env);
     const [lo, hi] = this.hooked.mass;
     this.hookedMass = Math.min(hi, lo + (hi - lo) * 0.62);
+    // 摆成"搏斗刚收完、鱼还在 8.8m 外水面"——与真实 land() 的起手一致，
+    // 无头截图/调试才能看到完整的弹射出水，而不是从原点或竿梢起飞
+    this.camera.getWorldDirection(this.dir);
+    this.dir.y = 0;
+    this.dir.normalize();
+    const dist = 8.8;
+    const tx = this.camera.position.x + this.dir.x * dist;
+    const tz = this.camera.position.z + this.dir.z * dist;
+    this.castDist = dist;
+    this.castTo.set(tx, 0, tz);
+    this.rig.setFloatVisible(true);
+    this.rig.placeFloatOnWater(tx, tz, time);
+    this.rig.setLineSag(0.12);
+    this.progress = 0.98;
+    this.tension = 0.55;
+    this.reeling = false;
+    this.pose = { ...POSES.fighting, hand: [...POSES.fighting.hand] as [number, number, number] };
+    this.bend = -0.09;
+    this.bendVel = 0;
+    this.rig.setFightFish(this.hooked, this.hookedMass);
     this.rig.setFloatVisible(false);
     this.land();
   }
@@ -579,6 +613,12 @@ export class FishingGame {
     let speed = 5;
     if (this.phase === 'casting') speed = this.released ? 9 : 30;
     else if (this.phase === 'charging') speed = 7;
+    // 提鱼瞬间手抽得快（竿梢才甩得出去）；到停杆时刻收住，之后慢慢回稳
+    else if (this.phase === 'landed') {
+      if (this.landClock < 0.26) speed = 15;
+      else if (this.landClock < CATCH_STOP) speed = 7;
+      else speed = 5;
+    }
     // 帧率无关的指数逼近：丢一帧时不会"补一大步"跳过去
     const k = 1 - Math.exp(-speed * dt);
 
@@ -618,12 +658,22 @@ export class FishingGame {
       // 鱼一冲，竿被拽下去，同时被带偏到一侧
       elev += -0.3 * this.surge + 0.1 * Math.sin(this.clock * 2.3);
       side += 0.1 * Math.sin(this.clock * 1.1 + this.surge * 2.4);
-      // 收尾提鱼：最后 14% 不再"水里拖"，竿挑起来
-      if (this.progress > 0.86) {
-        const lift = (this.progress - 0.86) / 0.14;
-        const e = lift * lift * (3 - 2 * lift);
-        elev += 0.3 * e;
-        side -= 0.1 * e;
+    }
+
+    if (this.phase === 'landed') {
+      /* 提鱼上头：竿被自己的惯性带过头再弹回来（约 2.5Hz、0.6s 衰减）。
+       * 和 rig 里"鱼甩到眼前"同一拍——竿在动，鱼才有被甩出来的来处；
+       * 停杆之后只留一点余振，手收住。 */
+      const lt = this.landClock;
+      const decay = Math.exp(-5.4 * lt);
+      elev += decay * Math.sin(lt * 16.5) * 0.085;
+      side += decay * Math.sin(lt * 14.5 + 0.7) * 0.028;
+      twist += decay * Math.sin(lt * 18 + 0.3) * 0.022;
+      // 停杆一刻鱼的分量挂上来：竿梢向下点一下再回弹（和 CATCH_STOP 同步）
+      if (lt >= CATCH_STOP) {
+        const after = lt - CATCH_STOP;
+        elev += -Math.exp(-7 * after) * Math.sin(after * 21) * 0.03;
+        side += Math.exp(-8 * after) * Math.sin(after * 17) * 0.012;
       }
     }
 
@@ -775,6 +825,12 @@ export class FishingGame {
     this.clock += dt;
     this.shake = Math.max(0, this.shake - dt * 2.6);
     this.biteFlash = Math.max(0, this.biteFlash - dt * 1.8);
+    // 停杆同步：摆到眼前那一刻给弯曲弹簧一记向下的冲量（鱼的分量）
+    if (this.phase === 'landed') {
+      const prev = this.landClock;
+      this.landClock += dt;
+      if (prev < CATCH_STOP && this.landClock >= CATCH_STOP) this.bendVel -= 0.75;
+    }
 
     if (this.auto) this.autoTick(dt);
 
@@ -955,23 +1011,12 @@ export class FishingGame {
     this.rig.placeFloatOnWater(tx, tz, time);
     this.rig.dipFloat(0.05 + Math.sin(this.clock * 9) * 0.03);
 
-    /* 收尾上鱼：progress 最后 14% 不再"水里拖"，而是**提离水面**。
-     * 浮标沿一条抛物线飞到竿尖，竿同时抬起——这样最后一刻是"提上来了"
-     * 而不是"浮标钻进船底然后消失"。
-     */
-    const lift = this.progress > 0.86 ? (this.progress - 0.86) / 0.14 : 0;
-    if (lift > 0) {
-      const e = lift * lift * (3 - 2 * lift);
-      const tip = this.rig.getTipWorld(this.tmpA);
-      this.tmpB.copy(this.rig.float.position);
-      this.rig.float.position.lerpVectors(this.tmpB, tip, e);
-      this.rig.float.position.y += Math.sin(e * Math.PI) * 0.16;
-    }
     this.rig.setLineSag(0.02 + Math.max(0, 0.32 - this.tension) * 0.5);
 
-    // 搏斗中鱼一直可见：贴着浮标在浪面上挣扎、随着收线被拖近；
-    // 最后 14% 跟着浮标离水，land() 再把同一条鱼接到竿梢下
-    this.rig.updateFightFish(dt, this.progress, this.reeling, this.tension);
+    // 搏斗中鱼一直可见：半浸在水里被钩着翻腾、随着收线被拖近。
+    // 收线到 8.8m 就交给 land()：由甩鱼动画把它弹射出水、摆到眼前；
+    // 不再在最后 14% 先把浮标和鱼滑到竿梢（那样会先预演一遍再甩）。
+    this.rig.updateFightFish(dt, this.reeling, this.tension, time);
 
     if (this.progress >= 1) this.land();
   }
