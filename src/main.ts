@@ -360,7 +360,7 @@ hud.bindSell(() => {
 hud.bindAuto(() => {
   if (screens.isOpen() || inspect?.busy) return;
   game.setAuto(!game.isAuto);
-  hud.toast(game.isAuto ? '竿挂上去了 · 自动挂机（慢、容易跑鱼）' : '竿取下来了');
+  hud.toast(game.isAuto ? '挂机中 · 自动抛竿收线（慢、容易跑鱼）' : '挂机已停');
 });
 
 /* ---------------- 鱼：水下巡游 + 甲板一条渔获 ---------------- */
@@ -552,7 +552,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
   sfx.unlock();
 
-  // 自动挂机中：画布上的点击不再触发手抛（点竿稍那颗"挂机"按钮/热区才停）
+  // 自动挂机中：画布上的点击不再触发手抛（点冰舱里的「挂机中」才停）
   if (game.isAuto) return;
 
   // 先问甲板：点中器物就是互动，不能再触发一次抛竿。
@@ -703,8 +703,6 @@ function applyLook() {
 /* ---------------- 主循环 ---------------- */
 const clock = new THREE.Clock();
 const eye = new THREE.Vector3();
-const tipWorld = new THREE.Vector3();
-const tipProj = new THREE.Vector3();
 const poseEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 let fpsAccum = 0;
 let fpsFrames = 0;
@@ -770,19 +768,8 @@ function tick() {
   }
   camera.updateMatrixWorld();
 
-  /* ---------- 竿稍热区：把竿尖投到屏幕上 ----------
-   * 点它 = 把竿挂上自动架 / 再点取下来。投影在相机位姿确定之后、
-   * 特写改写相机之前算——特写时竿是隐藏的，所以那时候也不显示。 */
-  if (!screens.isOpen() && !inspect?.busy) {
-    rig.getTipWorld(tipWorld);
-    tipProj.copy(tipWorld).project(camera);
-    const inView = tipProj.z < 1 && Math.abs(tipProj.x) <= 1.02 && Math.abs(tipProj.y) <= 1.06;
-    const sx2 = (tipProj.x * 0.5 + 0.5) * window.innerWidth;
-    const sy2 = (-tipProj.y * 0.5 + 0.5) * window.innerHeight;
-    hud.rodAuto(sx2, sy2, inView, game.isAuto);
-  } else {
-    hud.rodAuto(0, 0, false, game.isAuto);
-  }
+  // 冰舱面板的挂机按钮状态（挂在「回港」右边）
+  hud.setAuto(game.isAuto);
 
   // 冷藏箱特写：镜头推上去、盖子掀开、箱里摆着真渔获。
   // 它会直接改写相机位姿，所以必须排在玩家相机之后

@@ -29,9 +29,9 @@ export interface Hud {
   /** 冷藏箱特写的说明条（null 收起） */
   setInspect: (text: string | null) => void;
   openHelp: () => void;
-  /** 竿稍上的"挂机"热区：每帧按竿尖屏幕坐标摆位 */
-  rodAuto: (x: number, y: number, visible: boolean, on: boolean) => void;
-  /** 点竿稍热区时回调（main 里开关 game.setAuto） */
+  /** 冰舱面板的挂机按钮状态（挂在「回港」右边） */
+  setAuto: (on: boolean) => void;
+  /** 点挂机按钮时回调（main 里开关 game.setAuto） */
   bindAuto: (fn: () => void) => void;
 }
 
@@ -130,7 +130,10 @@ export function createHud(): Hud {
           <span id="hold-money">¥ 0</span>
         </div>
         <ul class="hold-list" id="hold-list"></ul>
-        <button id="hold-sell">回港</button>
+        <div class="hold-actions">
+          <button id="hold-sell">回港</button>
+          <button id="hold-auto" title="自动挂机：慢、且容易跑鱼">挂机</button>
+        </div>
       </div>
       <div class="status-bar">
         <p class="status-bar-field" id="hold-stat">空舱</p>
@@ -167,8 +170,7 @@ export function createHud(): Hud {
                 '<li><b>右键拖动</b>：环视，<b>A / D</b> 也能转，<b>M</b> 静音，<b>Esc</b> 退出特写</li>'
           }
           <li><b>点甲板上的东西</b>：换饵、开冷藏箱看渔获、打水冲甲板……</li>
-          <li><b>点竿稍的「挂机」</b>：竿挂上自动架，自动抛竿/抬竿/收线；慢（等口 ×1.9、收线半速）、约三成跑鱼、稀有鱼权重只有手钓的三分之一。再点一下取下</li>
-          <li><b>点竿稍的「挂机」</b>：竿挂上自动架，自动抛竿/抬竿/收线；慢（等口 ×1.9、收线半速）、约三成跑鱼、稀有鱼权重只有手钓的三分之一。再点一下取下</li>
+          <li><b>冰舱里的「挂机」</b>：在「回港」右边。点一下自动抛竿/抬竿/收线；慢（等口 ×1.9、收线半速）、约三成跑鱼、稀有鱼权重只有手钓的三分之一。再点一下取下</li>
           <li><b>饵盒</b>：海上点它只在<b>已装备的 4 只饵</b>之间轮换；换哪 4 只，要回港在商店的饵盒页配</li>
           <li><b>回港</b>：<b>卸货结算</b>换钱，或<b>整舱存入仓库</b>留着以后卖/做标本；商店买鱼饵、扩饵盒</li>
           <li><b>仓库</b>：一键出售、或多选打勾卖几条；点开一条能看体重/体长/鱼龄，也能花钱做成标本摆展示栏</li>
@@ -183,11 +185,6 @@ export function createHud(): Hud {
     <!-- 底部提示：用 7.css 的 .status-bar（和每个窗口最下面那条是同一种灰色分段），
          不再自定义玻璃胶囊——"第二个视觉体系"看着像贴上去的 -->
     <div id="hud-tip" class="status-bar"></div>
-
-    <!-- 竿稍热区：点一下把竿挂上自动架/再点一下取下来。
-         用 DOM 按钮而不是 3D 射线：手指也点得中（30×24），
-         位置每帧由竿尖投影过来（main.ts 里 updateRodAuto） -->
-    <button id="rod-auto" hidden title="点竿稍：自动挂机（慢、且容易跑鱼）">挂机</button>
   `;
 
   const $ = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
@@ -225,14 +222,14 @@ export function createHud(): Hud {
   const holdStat = $('#hold-stat');
   const holdList = $('#hold-list');
   const holdSell = $('#hold-sell') as HTMLButtonElement;
+  const holdAuto = $('#hold-auto') as HTMLButtonElement;
   const holdWin = $('#hud-hold');
   const holdHide = $('#hold-hide') as HTMLButtonElement;
   const holdTab = $('#hold-tab') as HTMLButtonElement;
   const holdTabCount = $('#hold-tab-count');
   const inspectTip = $('#inspect-tip');
-  const rodAutoEl = $('#rod-auto') as HTMLButtonElement;
   let autoCb: (() => void) | null = null;
-  rodAutoEl.addEventListener('click', (e) => {
+  holdAuto.addEventListener('click', (e) => {
     e.stopPropagation();
     autoCb?.();
   });
@@ -436,14 +433,11 @@ export function createHud(): Hud {
       inspectTip.hidden = false;
     },
 
-    rodAuto(x: number, y: number, visible: boolean, on: boolean) {
-      rodAutoEl.hidden = !visible;
-      if (!visible) return;
-      rodAutoEl.style.left = `${x.toFixed(1)}px`;
-      rodAutoEl.style.top = `${y.toFixed(1)}px`;
-      if (rodAutoEl.classList.contains('on') !== on) {
-        rodAutoEl.classList.toggle('on', on);
-        rodAutoEl.textContent = on ? '挂机中' : '挂机';
+    setAuto(on: boolean) {
+      if (holdAuto.classList.contains('on') !== on) {
+        holdAuto.classList.toggle('on', on);
+        holdAuto.textContent = on ? '挂机中' : '挂机';
+        holdAuto.title = on ? '挂机中：点一下取下' : '自动挂机：慢、且容易跑鱼';
       }
     },
     bindAuto(fn: () => void) {

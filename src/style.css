@@ -252,37 +252,38 @@ body {
   color: #14313d;
 }
 
-/* ---------------- 竿稍挂机热区 ----------------
- * 贴着竿尖跟竿走（每帧由 main.ts 投影），做成 7.css 小按钮：
- * 平时是半透明的"挂机"，挂上之后变绿显示"挂机中"。
- * 尺寸 42×24：手指点得中，又不会把竿尖那截遮住。
+/* ---------------- 冰舱底部按钮行 ----------------
+ * 左边「回港」（渔获多时写"回港 · 卸货 / 存货"），右边「挂机」。
+ * 两个同一行、等高，挂机按钮按字宽收窄，把剩下的宽度全给回港。
+ * 挂机中变绿写"挂机中"，和原来的竿稍热区同一套语义，只是不再漂在画面上。
  */
-#rod-auto {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 6;
+.hold-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+}
+
+#hold-sell {
+  flex: 1 1 auto;
+  width: auto;
   min-width: 0;
-  min-height: 24px;
-  padding: 0 8px;
-  transform: translate(-50%, -50%);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+#hold-auto {
+  flex: 0 0 auto;
+  min-width: 48px;
+  padding: 0 7px;
   font-size: 10.5px;
-  line-height: 16px;
   letter-spacing: 0;
+  white-space: nowrap;
   color: #173a4a;
-  pointer-events: auto;
-  opacity: 0.72;
-  background: rgba(244, 250, 254, 0.82);
-  transition: opacity 0.15s, background 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
-#rod-auto:hover {
-  opacity: 1;
-}
-
-#rod-auto.on {
+#hold-auto.on {
   color: #0f4a2c;
-  opacity: 0.95;
   background: rgba(208, 246, 220, 0.92);
   border-color: rgba(60, 140, 95, 0.85);
 }
@@ -658,11 +659,6 @@ body {
   text-align: right;
   color: #1d6b2c;
   font-variant-numeric: tabular-nums;
-}
-
-#hold-sell {
-  width: 100%;
-  min-width: 0;
 }
 
 /* 主页/回港打开时，HUD 自己的面板先退场：

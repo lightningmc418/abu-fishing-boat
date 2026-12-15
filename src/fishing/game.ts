@@ -181,7 +181,7 @@ export class FishingGame {
   private reelCalls = 0;
   private reelRate = -1;
 
-  /* ---------------- 自动挂机（点竿稍） ----------------
+  /* ---------------- 自动挂机（冰舱面板里的「挂机」按钮） ----------------
    * 挂上之后自动抛竿/等口/抬竿/收线，但比手钓慢、也更容易跑鱼：
    * 等口 ×1.9、抬竿慢 0.42s、收线速度 ×0.5，并且每竿有 30% 概率
    * 在中途被鱼甩钩；抽鱼时稀有鱼权重再乘 0.35。
@@ -992,7 +992,7 @@ export class FishingGame {
     else if (this.phase === 'landed') prompt = '';
 
     if (this.auto) {
-      if (this.phase === 'idle') prompt = '自动挂机 · 点竿稍停手';
+      if (this.phase === 'idle') prompt = '自动挂机 · 点冰舱「挂机」停手';
       else if (this.phase === 'waiting') prompt = '自动挂机 · 等口…';
       else if (this.phase === 'bite') prompt = '自动挂机 · 抬竿…';
       else if (this.phase === 'fight') prompt = '自动挂机 · 慢慢收线';

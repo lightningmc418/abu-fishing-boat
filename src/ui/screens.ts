@@ -141,16 +141,18 @@ export class Screens {
         <div class="window-body">
           <div class="about-hero">
             <p class="about-title">阿布的渔船</p>
-            <p class="about-ver">v0.4 · 2026</p>
+            <p class="about-ver">v0.5 · 2026</p>
           </div>
           <ul class="about-list">
-            <li><b>是什么</b><span>第一人称渔船钓鱼 + 轻经营。低多边形海面、Aero 玻璃界面，鱼和饵都是程序化展开的。</span></li>
-            <li><b>鱼</b><span>26 科 × 48 种 = 1248 种。体重、体长、鱼龄、稀有度、活跃时段与天气各不相同，同一条鱼每次读档都一样。</span></li>
+            <li><b>是什么</b><span>第一人称渔船钓鱼 + 轻经营。低多边形海面、Win7 Aero 玻璃界面；纯前端、无账号，存档在浏览器本地。</span></li>
+            <li><b>鱼</b><span>26 科 × 48 种 = 1248 种。体重、体长、鱼龄、稀有度、活跃时段与天气由种子决定，读档不变；掉率向常见种倾斜（约七成），同种鱼可以反复钓到。</span></li>
             <li><b>饵</b><span>12 类 × 24 规格 = 288 种。一次出海只能带 4 种，回港才换；海上点饵盒只是在这 4 只之间轮换。</span></li>
-            <li><b>一天</b><span>15 分钟。晨昏、日月、天气链和鱼价都跟着走；钓到的鱼进冰舱，回港能卖钱、也能存进仓库留着，做成标本摆出来。</span></li>
-            <li><b>技术</b><span>three.js · TypeScript · Vite · 7.css。鱼侧视图由 <code>tools/fish-tex.py</code> 生成 6 套花纹变体。</span></li>
-            <li><b>操作</b><span id="about-ops">左键蓄力抛竿，咬钩点一下，搏斗按住收线；右键拖动或 <kbd>A</kbd>/<kbd>D</kbd> 环视，手机两指拖视角；点竿稍可挂机自动钓（更慢、更少稀有鱼）。</span></li>
-            <li><b>许可</b><span>代码以 MIT 许可发布；素材说明见仓库 README。</span></li>
+            <li><b>仓库</b><span>回港可「卸货结算」换钱，或「存入仓库」一条不卖留着。仓库能一键出售、多选打勾卖出，标本不卖；标本可花钱制作并摆上展示栏。容量随等级长：每级 +8 条，每 3 级 +2 格。</span></li>
+            <li><b>一天</b><span>15 分钟。晨昏、日月沿固定弧线轮换，天气按晴 → 多云 → 阵雨走；阵雨天会压上低厚的灰云盖，雾更近、浪更碎，鱼口与鱼价也跟着变。</span></li>
+            <li><b>挂机</b><span>冰舱面板「回港」右边的「挂机」：自动抛竿、抬竿、收线。比手钓慢（等口 ×1.9、收线半速）、每竿约三成跑鱼、稀有鱼权重只有 0.35 倍；再点一下取下，回港自动停。</span></li>
+            <li><b>技术</b><span>three.js · TypeScript · Vite · 7.css。鱼侧视图由 <code>tools/fish-tex.py</code> 生成 6 套花纹变体，音效由 WebAudio 合成。</span></li>
+            <li><b>操作</b><span id="about-ops">左键蓄力抛竿，咬钩点一下，搏斗按住收线；右键拖动或 <kbd>A</kbd>/<kbd>D</kbd> 环视，手机两指拖视角；冰舱面板的「挂机」可自动钓（更慢、更少稀有鱼）。</span></li>
+            <li><b>许可</b><span>代码以 MIT 许可发布；游戏内鱼图与界面素材为本项目自制，详见仓库 README。</span></li>
           </ul>
         </div>
         <div class="status-bar">
@@ -170,7 +172,7 @@ export class Screens {
       (host.querySelector('#home-foot') as HTMLElement).textContent =
         '按住蓄力、松手抛竿 · 两指拖动环视 · 点甲板上的东西可以互动。出海前先看时间与天气。';
       (host.querySelector('#about-ops') as HTMLElement).textContent =
-        '按住屏幕蓄力、松手抛竿，咬钩点一下，搏斗按住收线；两指拖动环视；点竿稍可挂机自动钓（更慢、更少稀有鱼）。';
+        '按住屏幕蓄力、松手抛竿，咬钩点一下，搏斗按住收线；两指拖动环视；冰舱面板的「挂机」可自动钓（更慢、更少稀有鱼）。';
     }
 
     /* 仓库 / 成就：两个独立窗口，挂在同一个 host 里。
