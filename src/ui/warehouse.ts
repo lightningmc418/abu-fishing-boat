@@ -356,7 +356,7 @@ export class Warehouse {
         <span class="wh-hero-fish" style="background-image:url(${fishImg(f)});filter:${fishFilter(f)}"></span>
         <div class="wh-hero-text">
           <p class="wh-hero-name">${f.name}</p>
-          <p class="wh-hero-sub">${sp ? `${sp.family} · ${sp.alias} · ${f.rarity}` : f.rarity}</p>
+          <p class="wh-hero-sub">${sp ? `${sp.family} · ${sp.alias.split('、')[0]} · ${f.rarity}` : f.rarity}</p>
           <p class="wh-hero-tag ${f.grade === '特级' ? 'top' : ''}">${f.grade}${isSpec ? ' · 已制标本' : ''}</p>
         </div>
       </div>
@@ -368,7 +368,18 @@ export class Warehouse {
         <li><span>估价</span><b>¥${f.value.toLocaleString('zh-CN')}</b></li>
         <li><span>编号</span><b>#${String(f.uid).padStart(4, '0')}</b></li>
       </ul>
-      ${sp ? `<p class="wh-traits">${sp.traits.join(' · ')}</p>` : ''}
+      ${
+        sp
+          ? `<p class="wh-latin"><i>${sp.latin}</i>${sp.order ? ` · ${sp.order} · ${sp.family}` : ''}</p>
+      <p class="wh-traits">${sp.traits.join(' · ')}</p>
+      <dl class="wh-sci">
+        <div><dt>特征</dt><dd>${sp.feature}</dd></div>
+        <div><dt>习性</dt><dd>${sp.habit}</dd></div>
+        <div><dt>分布</dt><dd>${sp.distribution}</dd></div>
+        <div><dt>食用</dt><dd>${sp.use}</dd></div>
+      </dl>`
+          : ''
+      }
       <p class="wh-detail-note">${
         isSpec && shelfSlot >= 0
           ? `标本摆在展示栏第 ${shelfSlot + 1} 格，可以拖到任意一格；取下会回到"未做标本"，钱不退。`

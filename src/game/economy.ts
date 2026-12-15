@@ -1,4 +1,5 @@
-import type { CatchInfo } from '../fishing/species';
+import { resolveSpecies, type CatchInfo } from '../fishing/species';
+import { ACHIEVEMENTS } from './achievements';
 import { LURES, STARTER_LURES, lureById } from '../fishing/lures';
 
 /**
@@ -433,9 +434,23 @@ export class Economy {
       this.equipped = (d.equipped ?? []).filter(valid).slice(0, EQUIP_MAX);
       if (!this.equipped.length) this.equipped = this.ownedLures.slice(0, EQUIP_MAX);
       this.boxTier = Math.max(0, Math.min(BOX_COSTS.length - 1, d.boxTier ?? 0));
-      this.achievements = Array.isArray(d.achievements) ? d.achievements : [];
+      /* 成就清了旧 id：sp120（120 种图鉴）→ sp60（60 种全图鉴），
+       * 同时丢掉不认识的成就 id，免得计数超过成就总数。 */
+      const achvIds = new Set(ACHIEVEMENTS.map((a) => a.id));
+      this.achievements = Array.isArray(d.achievements)
+        ? [...new Set(d.achievements.map((id) => (id === 'sp120' ? 'sp60' : id)).filter((id) => achvIds.has(id)))]
+        : [];
       this.stats = { ...this.stats, ...(d.stats ?? {}) };
       if (!Array.isArray(this.stats.speciesCaught)) this.stats.speciesCaught = [];
+
+      /* 鱼种表已换成 60 种真实鱼（id 是拉丁名 key）。旧存档里的 `f{科}-{序}`
+       * 在图鉴里确定性映射到新种并去重；解析不到的坏 id 丢掉。 */
+      const caught = new Set<string>();
+      for (const oldId of this.stats.speciesCaught) {
+        const sp = resolveSpecies(oldId);
+        if (sp) caught.add(sp.id);
+      }
+      this.stats.speciesCaught = [...caught];
 
       /* 老存档迁移：v3 的鱼没有 uid / lenCm / ageY / sat / bri。
        * uid 必须在这里补，而且要和标本的摆位对得上，所以先补编号再读 shelf。 */
@@ -449,11 +464,39 @@ export class Economy {
         if (!f.ageY) f.ageY = Math.round((0.8 + Math.cbrt(Math.max(0.05, f.mass)) * 2.6) * 10) / 10;
         if (!f.grade) f.grade = '合格';
       };
-      for (const f of this.hold) fix(f);
+      /* 旧鱼 id → 新种：把 id 与显示字段一起改写到新种（体重/估价/体长规格
+       * 保留原来的）；解析不到（不是已知种也不是旧 f#-# 格式）就丢弃这条，
+       * 否则仓库里会留下一条查不到资料、卖不掉也做不成标本的空壳。 */
+      const adopt = (f: StoredFish): boolean => {
+        const sp = resolveSpecies(f.id);
+        if (!sp) return false;
+        if (sp.id !== f.id) {
+          f.id = sp.id;
+          f.name = sp.name;
+          f.rarity = sp.rarity;
+          f.color = sp.color;
+          f.belly = sp.belly;
+          f.base = sp.art;
+          f.hue = sp.hue;
+          f.sat = sp.sat;
+          f.bri = sp.bri;
+        }
+        return true;
+      };
+      this.hold = this.hold.filter((f) => {
+        if (!adopt(f)) return false;
+        fix(f);
+        return true;
+      });
       // v3 没有仓库：至少把冰舱里那几条先当成历史
       const logRaw = Array.isArray(d.log) ? d.log : this.hold.slice();
-      this.fishLog = logRaw.slice(0, this.logCap);
-      for (const f of this.fishLog) fix(f);
+      this.fishLog = logRaw
+        .filter((f) => {
+          if (!adopt(f)) return false;
+          fix(f);
+          return true;
+        })
+        .slice(0, this.logCap);
       this.uidSeq = Math.max(seq, ...this.fishLog.map((f) => f.uid + 1), ...this.hold.map((f) => f.uid + 1), 1);
 
       const uidSet = new Set(this.fishLog.map((f) => f.uid));

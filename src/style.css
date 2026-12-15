@@ -1863,10 +1863,58 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.wh-latin {
+  margin: 7px 0 0;
+  font-size: 10px;
+  color: #3f6070;
+}
+
+.wh-latin i {
+  color: #1d4a5e;
+}
+
 .wh-traits {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   font-size: 10px;
   color: #4f6d7d;
+}
+
+/* 真实鱼种科普：特征 / 习性 / 分布 / 食用四个短句 */
+.wh-sci {
+  margin: 5px 0 0;
+  padding: 4px 6px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #45636f;
+  border: 1px solid rgba(190, 214, 224, 0.6);
+  background: rgba(255, 255, 255, 0.56);
+}
+
+.wh-sci div {
+  display: flex;
+  gap: 5px;
+}
+
+.wh-sci div + div {
+  margin-top: 2px;
+}
+
+.wh-sci dt {
+  flex: 0 0 26px;
+  margin: 0;
+  font-weight: 700;
+  color: #2c5a72;
+}
+
+.wh-sci dd {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.wh-detail .window-body {
+  max-height: calc(100dvh - 86px);
+  overflow-y: auto;
 }
 
 .wh-detail-note {

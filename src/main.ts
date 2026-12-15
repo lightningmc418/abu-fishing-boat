@@ -1025,11 +1025,18 @@ if (cash > 0) {
   hud.updateHold(economy.hold, economy.capacity, economy.money);
   screens.refresh();
 }
-// ?fishgrid=石斑：把某科 48 个种的贴图铺成一屏，核对"不同种不重复"
+// ?fishgrid=石斑：把名字/科/目匹配的鱼铺成一屏，核对贴图与偏色
 const gridArg = query.get('fishgrid');
 if (gridArg) {
   window.setTimeout(() => {
-    const list = SPECIES.filter((s) => s.family === gridArg || s.family.includes(gridArg)).slice(0, 48);
+    const list = SPECIES.filter(
+      (s) =>
+        gridArg === '*' ||
+        s.family.includes(gridArg) ||
+        s.order.includes(gridArg) ||
+        s.name.includes(gridArg) ||
+        s.alias.includes(gridArg),
+    ).slice(0, 60);
     const host = document.createElement('div');
     host.id = 'fish-grid-dbg';
     host.style.cssText =

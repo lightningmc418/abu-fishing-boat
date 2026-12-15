@@ -33,7 +33,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'big30', name: '巨物猎人', desc: '单条 30kg 以上', goal: 30, unit: 'kg', value: (e) => e.stats.bestMass },
   { id: 'sp10', name: '认鱼的人', desc: '钓到 10 个不同鱼种', goal: 10, value: (e) => e.stats.speciesCaught.length },
   { id: 'sp40', name: '博物志', desc: '钓到 40 个不同鱼种', goal: 40, value: (e) => e.stats.speciesCaught.length },
-  { id: 'sp120', name: '鱼类图鉴', desc: '钓到 120 个不同鱼种', goal: 120, value: (e) => e.stats.speciesCaught.length },
+  { id: 'sp60', name: '鱼类图鉴', desc: '钓到全部 60 个鱼种', goal: 60, value: (e) => e.stats.speciesCaught.length },
   { id: 'rare5', name: '稀有收藏', desc: '钓到 5 种稀有以上', goal: 5, value: rareCount },
   { id: 'legend', name: '传说一尾', desc: '钓到一条传说鱼', goal: 1, value: legendCount },
   { id: 'full', name: '满舱而归', desc: '一次把冰舱装满', goal: 12, value: (e) => e.hold.length },

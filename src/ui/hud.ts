@@ -401,19 +401,20 @@ export function createHud(): Hud {
       // 之前是 canvas 画的鱼形色块，形状和鳞片都是算出来的，
       // 和甲板上那条 3D 鱼、和真实的鱼种都对不上；换成生成图之后，
       // 玩家看到的就是"这条鱼长什么样"。
-      // 1248 种鱼不可能各有一张图：底图 × 6 套花纹变体 × 该种的偏色。
-      // 走 fishimg 统一入口，和冰舱/仓库/行情用的是同一张图
+      // 60 种真实鱼也没有一种一张照片：8 张侧视图底图 × 6 套花纹变体，
+      // 再用该种的 hue/sat/bri 染色。走 fishimg 统一入口，和冰舱/仓库/行情同一张图
       const sp = info.species;
       catchChip.style.backgroundImage = `url(${fishImg({ base: sp.art, hue: sp.hue })})`;
       catchChip.style.backgroundSize = 'contain';
       catchChip.style.backgroundRepeat = 'no-repeat';
       catchChip.style.backgroundPosition = 'center';
       catchChip.style.filter = fishFilter({ base: sp.art, hue: sp.hue, sat: sp.sat, bri: sp.bri });
-      catchName.textContent = `${sp.name}（${sp.alias}）`;
+      // 名字后面只带第一个别名（底表里别名是"黄鱼、黄花鱼"这种串），少占一行
+      catchName.textContent = `${sp.name}（${sp.alias.split('、')[0]}）`;
       catchSub.textContent = `${sp.rarity} · ${info.mass.toFixed(2)} kg · ${sp.pricePerKg} 元/kg`;
-      // 属性：规格三项（体长/鱼龄/等级）放在最前——它们是这条鱼**这条**的属性，
-      // 后面的才是鱼种的口味标签
+      // 属性：学名 + 规格三项（这条鱼自己的属性）在前，后面是鱼种的标签
       catchTraits.innerHTML = [
+        sp.latin ? `<li><b>学名</b> <i>${sp.latin}</i></li>` : '',
         `<li><b>体长</b> ${info.lenCm.toFixed(0)} cm</li>`,
         `<li><b>鱼龄</b> ${ageText(info.ageY)}</li>`,
         `<li><b>规格</b> ${info.grade}</li>`,
