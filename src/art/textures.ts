@@ -402,64 +402,31 @@ export function fishSkinDataURL(o: FishSkinOptions, width = 96): string {
 
 /** 甲板：浅色涂层 + 板缝 + 防滑颗粒 + 轻微磨损 */
 export function deckTexture(): THREE.CanvasTexture {
-  // 平铺尺度必须够大：ExtrudeGeometry 的 UV 以世界单位计，
-  // 默认 1 格 1m，会在 6m 长的甲板上铺出 6×6 的方格，像瓷砖
-  return canvasTex(
-    64,
-    (ctx, s) => {
-      const r = rnd(7);
-      ctx.fillStyle = '#f8f7f3';
-      ctx.fillRect(0, 0, s, s);
-
-      // 补漆块：不同批次的漆面明度不同，这是打破大片纯白最有效的一招
-      for (let i = 0; i < 4; i++) {
-        const x = Math.floor(r() * s);
-        const y = Math.floor(r() * s);
-        const w = 12 + Math.floor(r() * 26);
-        const h = 8 + Math.floor(r() * 18);
-        ctx.fillStyle = r() > 0.5 ? 'rgba(214,230,238,0.22)' : 'rgba(255,255,255,0.28)';
-        ctx.fillRect(x, y, w, h);
+  // 一格约 23 mm。让磨痕跟随船体 UV，避免棋盘式的重复板缝。
+  return canvasTex(128, (ctx, s) => {
+    const r = rnd(71);
+    ctx.fillStyle = '#fcfdfd';
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 112; i++) {
+      const x = Math.floor(r()*s), y = Math.floor(r()*s);
+      ctx.fillStyle = i % 4 ? '#ecf4f5' : '#d8e8eb';
+      ctx.fillRect(x, y, 1 + Math.floor(r()*4), 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x+1, y+1, 3, 1);
+    }
+    for (const y of [17, 91]) {
+      ctx.fillStyle = '#dce9ee';
+      ctx.fillRect(0,y,s,1);
+      for (const x of [12, 76]) {
+        ctx.fillStyle = '#abc2cc';
+        ctx.fillRect(x,y+2,2,2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x,y+2,1,1);
       }
-
-      // 板缝（横向）
-      for (let y = 0; y < s; y += 16) {
-        ctx.fillStyle = 'rgba(150,178,192,0.28)';
-        ctx.fillRect(0, y, s, 1);
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        ctx.fillRect(0, y + 1, s, 1);
-      }
-
-      // 局部水渍
-      for (let i = 0; i < 6; i++) {
-        const x = Math.floor(r() * s);
-        const y = Math.floor(r() * s);
-        ctx.fillStyle = 'rgba(168,196,210,0.3)';
-        ctx.beginPath();
-        ctx.ellipse(x, y, 3 + r() * 6, 2 + r() * 3, r() * 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 防滑颗粒
-      for (let i = 0; i < 260; i++) {
-        const x = Math.floor(r() * s);
-        const y = Math.floor(r() * s);
-        ctx.fillStyle = r() > 0.45 ? 'rgba(176,203,214,0.55)' : 'rgba(255,255,255,0.7)';
-        ctx.fillRect(x, y, 1, 1);
-      }
-
-      // 磨损斑块
-      for (let i = 0; i < 14; i++) {
-        const x = Math.floor(r() * s);
-        const y = Math.floor(r() * s);
-        ctx.fillStyle = 'rgba(196,216,226,0.28)';
-        ctx.fillRect(x, y, 3 + Math.floor(r() * 5), 1);
-      }
-    },
-    [1.6, 1.6],
-  );
+    }
+  }, [1,1]);
 }
 
-/** 玻璃钢船体：白漆 + 极淡的竖向流痕，别做脏，只做"有涂层" */
 export function hullTexture(): THREE.CanvasTexture {
   return canvasTex(
     64,
@@ -508,16 +475,14 @@ export function chromeTexture(): THREE.CanvasTexture {
   return canvasTex(64, (ctx, s) => {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, s, s);
-    // 沿 u（环向）扫一条亮带：圆柱的高光沿长度方向延伸、环向一圈有亮暗，
-    // 渐变必须走在 u 上，走 v 会变成"管子上套了几道箍"
-    const g = ctx.createLinearGradient(0, 0, s, 0);
-    g.addColorStop(0.0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.42, 'rgba(255,255,255,0.9)');
-    g.addColorStop(0.5, 'rgba(226,244,252,0.65)');
-    g.addColorStop(0.58, 'rgba(255,255,255,0.9)');
-    g.addColorStop(1.0, 'rgba(190,214,226,0.0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, s, s);
+    // 拉丝管用离散明暗带模拟低分辨率环境反射。
+    const bands = ['#a1bfd2','#d6ebf2','#ffffff','#f3fbff','#94aebf','#718d9d','#b1ccd7','#eef8ff'];
+    bands.forEach((color,i) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(i*8,0,8,s);
+    });
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(37,0,2,s);
     // 极淡的竖向接缝，让长管子不是一整条无缝亮带
     ctx.fillStyle = 'rgba(160,186,198,0.16)';
     ctx.fillRect(0, 0, 1, s);
@@ -749,7 +714,7 @@ export function coolerTexture(): THREE.CanvasTexture {
     const r = rnd(52);
     // 基色不能是纯白：甲板已经是近白，箱体必须低一个明度档，
     // 否则两者在强光下融成一片，只能靠轮廓硬撑
-    ctx.fillStyle = '#c3dde2';
+    ctx.fillStyle = '#d4fffa';
     ctx.fillRect(0, 0, s, s);
 
     // 泡沫颗粒（比 foamGrain 轻一档，避免整箱看起来发灰）
@@ -837,7 +802,7 @@ export function netTexture(): THREE.CanvasTexture {
       ctx.stroke();
     }
   });
-  // 折叠网每层只有 34cm，网眼落在 3cm 左右才有"一卷网"的密度
+  // 抄网使用平面投影，网格密度由网口直径决定
   t.repeat.set(3, 3);
   return t;
 }
@@ -868,7 +833,7 @@ export function netAlphaTexture(): THREE.CanvasTexture {
 /** 缆绳：三股拧绳。TubeGeometry 的 u 沿绳长、v 绕绳一圈，斜纹正好绕成螺旋 */
 export function ropeTexture(): THREE.CanvasTexture {
   const t = canvasTexWH(64, 32, (ctx, w, h) => {
-    ctx.fillStyle = '#b8e3f2';
+    ctx.fillStyle = '#80e5ef';
     ctx.fillRect(0, 0, w, h);
     // 拧股：45° 斜纹，平铺后绕管成螺旋
     ctx.lineWidth = 3;
@@ -893,7 +858,7 @@ export function ropeTexture(): THREE.CanvasTexture {
   });
   // TubeGeometry 的 u 是沿绳长 0~1、v 是绕绳一圈 0~1。
   // 整条绳只铺一次贴图，斜纹必然被拉成同心圆——必须沿 u 重复。
-  t.repeat.set(15, 1);
+  t.repeat.set(7, 1);
   return t;
 }
 
@@ -923,12 +888,12 @@ export function rodTexture(): THREE.CanvasTexture {
     // 斜纹碳布：极低对比，只在近看时给一层"织纹"
     ctx.lineWidth = 1;
     for (let i = -h; i < w + h; i += 3) {
-      ctx.strokeStyle = 'rgba(210,232,244,0.055)';
+      ctx.strokeStyle = 'rgba(210,232,244,0.24)';
       ctx.beginPath();
       ctx.moveTo(i, 0);
       ctx.lineTo(i + h, h);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(28,44,54,0.05)';
+      ctx.strokeStyle = 'rgba(28,44,54,0.2)';
       ctx.beginPath();
       ctx.moveTo(i + 2, 0);
       ctx.lineTo(i + h + 2, h);

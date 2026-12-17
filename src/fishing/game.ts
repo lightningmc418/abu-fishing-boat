@@ -665,7 +665,9 @@ export class FishingGame {
        * 和 rig 里"鱼甩到眼前"同一拍——竿在动，鱼才有被甩出来的来处；
        * 停杆之后只留一点余振，手收住。 */
       const lt = this.landClock;
-      const decay = Math.exp(-5.4 * lt);
+      const weight = Math.min(1, Math.sqrt(this.hookedMass / 18));
+      const decay = Math.exp(-(6 - weight*2) * lt);
+      elev -= weight * 0.09 * Math.sin(Math.min(1,lt/0.24)*Math.PI);
       elev += decay * Math.sin(lt * 16.5) * 0.085;
       side += decay * Math.sin(lt * 14.5 + 0.7) * 0.028;
       twist += decay * Math.sin(lt * 18 + 0.3) * 0.022;
@@ -829,7 +831,7 @@ export class FishingGame {
     if (this.phase === 'landed') {
       const prev = this.landClock;
       this.landClock += dt;
-      if (prev < CATCH_STOP && this.landClock >= CATCH_STOP) this.bendVel -= 0.75;
+      if (prev < CATCH_STOP && this.landClock >= CATCH_STOP) this.bendVel -= 0.46 + Math.min(0.65, Math.sqrt(this.hookedMass)*0.14);
     }
 
     if (this.auto) this.autoTick(dt);
@@ -957,8 +959,11 @@ export class FishingGame {
     }
 
     // 鱼的拉力：两条频率不同的正弦叠加，避免"匀速拉"这种一眼假的手感
-    const wave =
-      0.55 +
+    const beat = this.clock * s.rate;
+    const wave = /金枪鱼|剑鱼/.test(s.name) ? 0.38 + 0.95 * Math.pow(Math.max(0, Math.sin(beat * 1.85)), 4)
+      : s.name.includes('石斑') ? 0.69 + 0.26 * Math.sin(beat * 2.1)
+      : s.name.includes('带鱼') ? 0.54 + 0.49 * Math.sin(beat * 7.8)
+      : 0.55 +
       0.45 * Math.sin(this.clock * s.rate * 2.6) +
       0.30 * Math.sin(this.clock * s.rate * 6.1 + 1.7);
     const pull = 0.20 * s.strength * Math.max(0.05, wave);

@@ -464,7 +464,7 @@ export function pickSpecies(rng: () => number = Math.random, env?: PickEnv): Spe
     // 稀有度分档：常见压倒多数，越往上越难出。
     // 常见 1 / 少见 0.55 / 稀有 0.2 / 珍稀 0.10 / 传说 0.06。
     m *= RARITY_DROP[rank];
-    m *= (s.mass[1] >= 3 ? 1 : 0.55) * (env?.bigMul ?? 1);
+    m *= s.mass[1] >= 3 ? (env?.bigMul ?? 1) : 0.55;
     w[i] = Math.max(1e-4, s.weight * m);
     total += w[i];
   }

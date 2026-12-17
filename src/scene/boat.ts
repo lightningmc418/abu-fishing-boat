@@ -105,14 +105,14 @@ function cylinderBetween(
   b: THREE.Vector3,
   r0: number,
   r1: number,
-  color: number,
+  color: number | THREE.MeshStandardMaterial,
   seg = 6,
 ) {
   const dir = new THREE.Vector3().subVectors(b, a);
   const len = dir.length();
   const geo = new THREE.CylinderGeometry(r1, r0, len, seg, 1, false);
   geo.translate(0, len / 2, 0);
-  const mesh = new THREE.Mesh(geo, lambert(color));
+  const mesh = new THREE.Mesh(geo, typeof color === "number" ? lambert(color) : color);
   mesh.position.copy(a);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
   return mesh;
@@ -200,21 +200,8 @@ export function createBoat(): THREE.Group {
   });
   hullGeo.rotateX(Math.PI / 2);
   hullGeo.translate(0, D, 0);
-  // 甲板单独给高 envMapIntensity：概念图的甲板是被曝掉的近白，
-  // 而我们按物理算出来是浅蓝（白色表面被蓝色天光染色）。
-  // 这里用材质级的环境强度把它推过 1.0，让红通道也削顶，颜色才是白而不是蓝。
-  // 甲板：无贴图的干净白面。
-  // 概念图的甲板几乎看不到纹理，强行贴图只会铺出一层方格，像泳池瓷砖
-  // 甲板：中性白在低太阳角下会被蓝色天光整体染青
-  // （实测 R 通道只有 204，目标 234），所以反其道行之——
-  // 给一点暖白底色去抵消天光的蓝，而不是往上加亮度。
-  // 这是"白平衡补偿"，不是"把甲板刷黄"：色相只偏了 3°，肉眼看仍是白。
   const matDeck = new THREE.MeshStandardMaterial({
-    // 纯白，不再用暖白补偿。
-    // 暖白 (255,246,234) 在蓝色天光下会被推成品红——R 和 B 都高、G 被压低，
-    // 甲板看起来是淡紫粉而不是白。这是"加法补偿"必然的副作用：
-    // 你压下去的 G 会被环境光再拉回来，但 R 和 B 已经过冲了。
-    // 现在改回纯白，靠调 envMapIntensity 控制天光染色的强度。
+    map: deckRepeat(),
     color: 0xffffff,
     roughness: 0.72,
     metalness: 0.0,
@@ -222,11 +209,8 @@ export function createBoat(): THREE.Group {
     // 白色要靠**中性直射光**打出来，不是靠环境反射
     envMapIntensity: 0.4,
   });
-  const matHull = new THREE.MeshStandardMaterial({ map: hullTexture(), roughness: 0.46, metalness: 0.0 });
-  // 栏杆：真正的金属。metalness=1 时漫反射项归零，颜色完全来自环境反射，
-  // 这正是概念图里那根亮银色圆管的成因
-  // 镀铬栏杆：metalness=1 时漫反射归零，颜色完全来自环境反射；
-  // roughness 0.10 才有概念图那种能拉出长条高光的镜面
+  const matHull = new THREE.MeshStandardMaterial({ map: hullTexture(), flatShading: true, roughness: 0.46, metalness: 0.0 });
+  // 拉丝钢管用低分辨率亮带和天空反射共同着色。
   const matMetal = new THREE.MeshStandardMaterial({
     // 环向亮带图：圆管转动时高光沿管长流动，这是老引擎让"一根灰棍"变成
     // 镀铬管的唯一办法——真实反射在这种低模场景里根本采不到
@@ -234,7 +218,8 @@ export function createBoat(): THREE.Group {
     // 06 里的栏杆是**拉丝**金属，高光是一条柔和的纵向亮带；
     // roughness 0.22 做出来的是镜面铬，亮得像不锈钢新管，反而假
     roughness: 0.38,
-    metalness: 1.0,
+    metalness: 0.56,
+    flatShading: true,
     color: 0xffffff,
     envMapIntensity: 2.6,
   });
@@ -270,6 +255,70 @@ export function createBoat(): THREE.Group {
   });
   const bulwark = new THREE.Mesh(bwGeo, [matBulwark, matBulwark]);
   group.add(bulwark);
+  // 水蓝烤漆腰线沿内舷折面连续转角，留出白色压边。
+  const stripeGeo = new THREE.ExtrudeGeometry(bwShape, {depth:0.042,bevelEnabled:false});
+  stripeGeo.rotateX(Math.PI/2);
+  stripeGeo.scale(0.994,1,0.997);
+  stripeGeo.translate(0,D+0.295,0);
+  group.add(new THREE.Mesh(stripeGeo,lambert(0x2163a6)));
+
+
+  // 白色压边下留一道阴线。沿原船体轮廓成型，转角保持硬折面。
+  const capGeo = new THREE.ExtrudeGeometry(bwShape, {
+    depth: 0.035, bevelSegments: 1, bevelSize: 0.012, bevelThickness: 0.009,
+  });
+  capGeo.rotateX(Math.PI/2);
+  capGeo.translate(0, D + 0.38, 0);
+  group.add(new THREE.Mesh(capGeo, [matBulwark, matHull]));
+
+  const stepHeight = 0.205;
+  const prow = new THREE.Shape();
+  prow.moveTo(-0.84, -2.115);
+  prow.lineTo(-0.76, -2.49);
+  prow.lineTo(-0.4, -2.87);
+  prow.lineTo(0.4, -2.87);
+  prow.lineTo(0.76, -2.49);
+  prow.lineTo(0.84, -2.115);
+  prow.closePath();
+  const step = new THREE.ExtrudeGeometry(prow, {depth:stepHeight, bevelEnabled:false});
+  step.rotateX(Math.PI/2);
+  step.translate(0, D + stepHeight, 0);
+  group.add(new THREE.Mesh(step, [matBulwark, matHull]));
+  const edge = box(1.61,0.026,0.032,0xf8ffff);
+  edge.position.set(0,D+stepHeight-0.012,-2.108);
+  group.add(edge);
+  const hatch = box(0.45,0.129,0.012,0x557790);
+  hatch.position.set(0,D+0.092,-2.111);
+  const panel = box(0.436,0.115,0.015,0xd5e7ee);
+  panel.position.set(0,D+0.092,-2.108);
+  const pull = box(0.102,0.024,0.019,0x34526c);
+  pull.position.set(0,D+0.12,-2.096);
+  group.add(hatch,panel,pull);
+
+  // 八边形拉丝管和带底座的支柱。艏部中间留空，给抛线让路。
+
+  const pipe = (a: THREE.Vector3, b: THREE.Vector3, radius: number) => {
+    const bar = cylinderBetween(a,b,radius,radius,matMetal,8);
+    group.add(bar);
+  };
+  for (const side of [-1,1]) {
+    const stops = [[1.21,-0.97],[0.96,-1.85],[0.74,-2.54],[0.39,-2.86]];
+    let last: THREE.Vector3 | undefined;
+    for (const [x,z] of stops) {
+      const base = new THREE.Vector3(x*side,D+0.389,z);
+      const top = base.clone().add(new THREE.Vector3(0,0.285,0));
+      pipe(base,top,0.019);
+      pipe(base,base.clone().add(new THREE.Vector3(0,0.024,0)),0.048);
+      if (last) pipe(last,top,0.025);
+      last = top;
+    }
+    for (const [x,z] of [[1.1,-1.04],[0.975,-1.5],[0.85,-1.96]]) {
+      const brace = box(0.074,0.336,0.068,0xe5f4fa);
+      brace.position.set(side*x,D+0.17,z);
+      brace.rotation.z = -side*0.13;
+      group.add(brace);
+    }
+  }
 
   // 舷墙与甲板的交接角：所有低模场景最缺的就是这一圈暗，缺了器物像浮在空中
   const aoRing: [number, number, number][] = innerOutline.map(([x, z]) => [x * 1.002, D + 0.022, z * 1.002]);
@@ -348,11 +397,12 @@ export function createBoat(): THREE.Group {
     extra: Record<string, unknown> = {},
     radius = 0.018,
   ) => {
-    const geo = new RoundedBoxGeometry(w, h, d, 2, Math.min(radius, Math.min(w, h, d) * 0.45));
+    const geo = new RoundedBoxGeometry(w, h, d, 1, Math.min(radius, Math.min(w, h, d) * 0.45));
     return new THREE.Mesh(
       geo,
       new THREE.MeshStandardMaterial({
         color,
+        flatShading: true,
         roughness: 0.42,
         metalness: 0.0,
         ...extra,
@@ -365,48 +415,49 @@ export function createBoat(): THREE.Group {
   // 之前用一个小圆环代替，完全撑不起画面的重量
   {
     const coilPts: THREE.Vector3[] = [];
-    const TURNS = 4.3;
+    const TURNS = 2.85;
     const SEG = 150;
     for (let i = 0; i <= SEG; i++) {
       const t = i / SEG;
       const a = t * Math.PI * 2 * TURNS;
-      const rr = 0.085 + t * 0.145;
+      const rr = 0.113 + t * 0.114 + 0.004 * Math.sin(3*a);
       coilPts.push(
         new THREE.Vector3(
           Math.cos(a) * rr,
-          0.022 + Math.sin(t * Math.PI * TURNS * 0.5) * 0.007 + t * 0.006,
+          0.022 + t * 0.017 + 0.005 * Math.sin(a * 2),
           Math.sin(a) * rr,
         ),
       );
     }
     const coilCurve = new THREE.CatmullRomCurve3(coilPts);
-    const coilGeo = new THREE.TubeGeometry(coilCurve, 400, 0.0245, 9, false);
+    const coilGeo = new THREE.TubeGeometry(coilCurve, 53, 0.021, 6, false);
     const coil = new THREE.Mesh(
       coilGeo,
       // 三股拧绳画在贴图里：TubeGeometry 的 u 沿绳长，45° 斜纹绕管就成螺旋
-      new THREE.MeshStandardMaterial({ map: ropeTexture(), roughness: 0.58, metalness: 0.0 }),
+      new THREE.MeshStandardMaterial({ map: ropeTexture(), flatShading: true, roughness: 0.58, metalness: 0.0 }),
     );
-    coil.scale.setScalar(1.42);
-    // 缆绳盘往右让 8cm：饵盒往前挪之后两者只差 2cm，自检会报穿模。
-    // 绳盘本来就是画面中心的主角，右移一点反而更正
-    const pCoil = put('缆绳盘', 0.18, -1.78, 0.30, 0.30);
+    coil.scale.setScalar(1.20);
+    const end = tubeAlong([[0.04,0.025,-0.226],[0.16,0.04,-0.13],[0.21,0.04,0.18],[0.22,0.025,0.36]],0.017,0x8fd4db);
+    end.visible=false;
+    coil.add(end);
+    const pCoil = put('缆绳盘', 0.045, -1.77, 0.30, 0.30);
     coil.position.set(pCoil.x, D, pCoil.z);
     coil.rotation.y = 0.35;
     group.add(coil);
     reg({
       id: 'rope',
       name: '缆绳盘',
-      hint: '抖开缆绳',
+      hint: '放出或收回绳头',
       root: coil,
       hw: 0.30,
       hd: 0.30,
       height: 0.16,
       lightness: 0.7,
-      parts: {},
+      parts: { end },
     });
   }
 
-  /* ---------- 装备 2：打开的饵盒（左侧，8 格） ---------- */
+  /* ---------- 装备 2：打开的饵盒（左侧，4 格） ---------- */
   {
     const g = new THREE.Group();
     // 盒体缩小到 0.44×0.30：原来 0.62×0.42 再乘 1.24 之后，
@@ -416,29 +467,22 @@ export function createBoat(): THREE.Group {
     const BD = 0.30;
     const BH = 0.115;
 
-    // 外壳：半透明白塑料，能看见里面的隔仓。
-    // 透明度过高会把拟饵洗成一层色斑，0.5 还留着"盒壁"的存在感
-    const shell = roundBox(BW, BH, BD, 0xc2e2f0, {
-      transparent: true,
-      opacity: 0.5,
-      depthWrite: false,
-      roughness: 0.12,
-      map: plasticGrainTexture(),
-    });
-    shell.position.y = BH / 2;
-    g.add(shell);
-
-    // 内腔不要再塞一个"实心块"当暗部。
-    // 之前这里是一个 0.66BH 高的实心盒，把八个拟饵和隔仓整个埋在里面，
-    // 于是饵盒看起来是个空的白色托盘——"饵盒里没有饵"的根源就在这。
-    // 现在只留一块更暗的盒底，深度靠它和半透明盒壁的明度差。
-    const floorP = roundBox(BW * 0.9, 0.014, BD * 0.9, 0x9fb9c8, { roughness: 0.85 }, 0.006);
-    floorP.position.y = BH * 0.24;
+    // 四壁独立，视线穿过开口直接看到装备的拟饵。
+    const clear = {transparent:true, opacity:0.38, depthWrite:false, roughness:0.24, map:plasticGrainTexture()};
+    for (const side of [-1,1]) {
+      const front = box(BW, BH, 0.009, 0xcdefff, clear);
+      const end = box(0.009, BH, BD, 0xcdefff, clear);
+      front.position.set(0,BH/2,side*BD/2);
+      end.position.set(side*BW/2,BH/2,0);
+      g.add(front,end);
+    }
+    const floorP = roundBox(BW, 0.014, BD, 0x9fb9c8, { roughness: 0.85 }, 0.006);
+    floorP.position.y = 0.008;
     g.add(floorP);
 
     // 隔仓：4 格 —— 一次出海最多带 4 种饵（EQUIP_MAX），
     // 盒子里就该正好 4 格。这也是"饵盒"和商店装备位能对上的一条硬约束
-    for (const x of [-BW * 0.3, -BW * 0.1, BW * 0.1, BW * 0.3]) {
+    for (const x of [-BW/4, 0, BW/4]) {
       const dv = roundBox(0.012, BH * 0.72, BD * 0.9, 0xf0f8fc, { roughness: 0.4 }, 0.004);
       dv.position.set(x, BH * 0.5, 0);
       g.add(dv);
@@ -449,20 +493,38 @@ export function createBoat(): THREE.Group {
     const lureCols = [0xf2793a, 0x38b6d6, 0xd94a4a, 0xe8c15a];
     const lures: THREE.Object3D[] = [];
     lureCols.forEach((col, i) => {
-      const lure = roundBox(0.050, 0.028, 0.095, col, { roughness: 0.3 }, 0.012);
-      lure.position.set(-BW * 0.30 + i * BW * 0.20, BH * 0.46, 0);
+      const lure = new THREE.Group();
+      lure.add(roundBox(0.044, 0.029, 0.139, col, { roughness: 0.3 }, 0.012));
+      lure.position.set((i - 1.5) * BW / 4, BH * 0.35, 0);
       lure.rotation.y = (i - 1) * 0.12;
       g.add(lure);
       lures.push(lure);
       // 亮片：每只饵上压一片银色薄片，不然三个色块分不出"拟饵"
       const plate = roundBox(0.022, 0.006, 0.044, 0xf4fbff, { metalness: 1, roughness: 0.16 }, 0.003);
-      plate.position.set(lure.position.x, BH * 0.46 + 0.018, -0.012 + i * 0.012);
-      g.add(plate);
+      plate.position.set(0,0.016,0.018);
+      const eye = box(0.013,0.004,0.013,0x18343e);
+      eye.position.set(0,0.015,-0.045);
+      const hook=new THREE.Mesh(new THREE.TorusGeometry(0.012,0.002,4,8,Math.PI*1.45),matMetal);
+      hook.rotation.x=Math.PI/2;
+      hook.position.z=0.078;
+      lure.add(plate,eye,hook);
     });
 
-    // 盖子：直接不做。
-    // 立起来会在画面中间形成一块挡视线的板，折下去又像多了一块甲板，
-    // 敞口的饵盒反而更像"正在使用中"，也和概念图的观感一致
+    // 半开的透明盖：外框与中心片分开，背光仍能读出轮廓。
+    const cover = new THREE.Group();
+    cover.position.set(0,BH,-BD/2);
+    cover.rotation.x = -0.32;
+    const pane = box(BW,BD,0.008,0xd9f6ff,{...clear,opacity:0.2});
+    pane.position.y = BD/2;
+    cover.add(pane);
+    for (const side of [-1,1]) {
+      const rail = box(0.013,BD,0.014,0xe6faff);
+      rail.position.set(side*BW/2,BD/2,0);
+      const bar = box(BW,0.012,0.014,0xe6faff);
+      bar.position.y = side > 0 ? BD : 0;
+      cover.add(rail,bar);
+    }
+    g.add(cover);
     // 卡扣
     const latch = roundBox(0.06, 0.03, 0.018, 0xd0dde4, { metalness: 0.35, roughness: 0.35 }, 0.006);
     latch.position.set(0, BH * 0.62, BD / 2 + 0.006);
@@ -480,13 +542,13 @@ export function createBoat(): THREE.Group {
       root: g,
       hw: 0.24,
       hd: 0.17,
-      height: 0.22,
+      height: 0.40,
       lightness: 0.5,
       parts: { lures },
     });
   }
 
-  /* ---------- 装备 3：半透明塑料筐（右侧，两只叠放） ---------- */
+  /* ---------- 装备 3：半透明塑料筐（右侧，艏舱平台） ---------- */
   {
     const crateG = new THREE.Group();
     const makeCrate = (w: number, h: number, d: number, y: number, rotY: number) => {
@@ -500,7 +562,7 @@ export function createBoat(): THREE.Group {
        * 而且孔边尽是锯齿。画暗孔之后，一个材质就够了。
        */
       const plastic = new THREE.MeshStandardMaterial({
-        map: crateTexture('#8fd8e6', 'rgba(36,104,128,0.75)'),
+        map: crateTexture('#60ecf2', 'rgba(28,139,154,0.46)'),
         roughness: 0.24,
         metalness: 0.0,
       });
@@ -528,44 +590,56 @@ export function createBoat(): THREE.Group {
         }
       }
       // 筐口加强框
-      const lip = new THREE.Mesh(new RoundedBoxGeometry(w + 0.012, 0.022, d + 0.012, 2, 0.008), plastic);
-      lip.position.y = h + 0.008;
-      c.add(lip);
+      for (const sign of [-1,1]) {
+        const rim = box(w+0.014,0.021,0.021,0x74e3ed);
+        rim.position.set(0,h,sign*d/2);
+        const end = box(0.021,0.021,d,0x74e3ed);
+        end.position.set(sign*w/2,h,0);
+        c.add(rim,end);
+      }
+      for (let i=0;i<6;i++) {
+        const float = new THREE.Mesh(new THREE.CylinderGeometry(0.036,0.032,0.15,8),
+          lambert([0xeeeecc,0xff723d,0x2462ae][i%3]));
+        float.position.set((i%3-1)*0.11,0.104, i<3 ? -0.075 : 0.075);
+        const band = box(0.056,0.014,0.056,0xfdf3ce);
+        band.position.y=0.06;
+        float.add(band);
+        c.add(float);
+      }
       // 盖子 + 凹槽把手
       const lidM = new THREE.Mesh(new RoundedBoxGeometry(w + 0.014, 0.026, d + 0.014, 2, 0.01), plastic);
       lidM.position.y = h + 0.032;
-      c.add(lidM);
+      const hinge = new THREE.Group();
+      hinge.position.set(0,h+0.032,-d/2);
+      lidM.position.set(0,0,d/2);
+      hinge.add(lidM);
+      c.add(hinge);
       const slot = new THREE.Mesh(
         new RoundedBoxGeometry(0.16, 0.014, 0.05, 1, 0.006),
         new THREE.MeshStandardMaterial({ color: 0x7fbfcb, roughness: 0.5 }),
       );
       slot.position.set(0, h + 0.046, 0);
-      c.add(slot);
+      slot.position.y = 0.016;
+      lidM.add(slot);
       c.position.y = y;
       c.rotation.y = rotY;
-      return { c, lid: lidM };
+      return { c, lid: hinge };
     };
-    // 矮一档：原来两层加起来 0.42m 再乘 1.32 → 画面正中一堵 0.55m 的墙，
-    // 挡住的正好是竿子和远山。周转筐本来就只有 25~30cm 高
-    const crateLower = makeCrate(0.44, 0.17, 0.38, 0, 0.0);
-    const crateUpper = makeCrate(0.40, 0.155, 0.34, 0.215, 0.14);
-    crateG.add(crateLower.c);
+    // 艏舱平台上只放一只周转筐，留出左侧空白。
+    const crateUpper = makeCrate(0.44, 0.218, 0.35, 0, 0);
     crateG.add(crateUpper.c);
-    // 两只筐叠起来 1.1m 高，在画面正中间是一堵墙。缩到 1.1 之后
-    // 它退回"甲板上的道具"，不再和鱼竿抢视线
-    crateG.scale.setScalar(1.02);
     const pCrate = put('塑料筐', 0.30, -2.42, 0.32, 0.29);
-    crateG.position.set(pCrate.x, D, pCrate.z);
+    crateG.position.set(pCrate.x, D + stepHeight, pCrate.z);
     crateG.rotation.y = -0.28;
     group.add(crateG);
     reg({
       id: 'crate',
       name: '塑料筐',
-      hint: '翻一翻',
+      hint: '打开或合上浮子筐',
       root: crateG,
       hw: 0.32,
       hd: 0.29,
-      height: 0.62,
+      height: 0.28,
       lightness: 0.3,
       parts: { lid: crateUpper.lid },
     });
@@ -580,23 +654,22 @@ export function createBoat(): THREE.Group {
     const bodyMat = new THREE.MeshStandardMaterial({
       // 环向展开图：三道加强环箍 + 纵向筋 + 磨损全在贴图里，
       // 几何只保留桶的锥度
-      map: bucketTexture(),
+      map: bucketTexture(), flatShading: true,
       roughness: 0.22,
       metalness: 0.0,
       transparent: true,
-      // 0.78：0.62 的时候桶身几乎只剩一个轮廓，看着像玻璃杯
-      opacity: 0.78,
+      opacity: 0.61,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.125, 0.30, 16, 1, true), bodyMat);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.125, 0.30, 12, 1, true), bodyMat);
     body.position.y = 0.15;
     bucket.add(body);
 
     // 印字层：比桶身大 0.5mm 的第二层圆筒，专门放文字与刻度。
     // 直接画进桶身贴图也能看，但位置随 UV 漂移，单独一层才可控
     const decal = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.1556, 0.1256, 0.30, 16, 1, true),
+      new THREE.CylinderGeometry(0.1556, 0.1256, 0.30, 12, 1, true),
       new THREE.MeshStandardMaterial({
         map: bucketDecalTexture(),
         transparent: true,
@@ -608,13 +681,13 @@ export function createBoat(): THREE.Group {
     decal.position.y = 0.15;
     bucket.add(decal);
     const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.125, 0.125, 0.02, 16),
+      new THREE.CylinderGeometry(0.125, 0.125, 0.02, 12),
       new THREE.MeshStandardMaterial({ color: 0xbfe0ef, roughness: 0.3 }),
     );
     base.position.y = 0.01;
     bucket.add(base);
     const rimB = new THREE.Mesh(
-      new THREE.TorusGeometry(0.155, 0.013, 6, 18),
+      new THREE.TorusGeometry(0.155, 0.011, 5, 12),
       new THREE.MeshStandardMaterial({ color: 0xe8f7ff, roughness: 0.18, metalness: 0.1 }),
     );
     rimB.rotation.x = Math.PI / 2;
@@ -623,13 +696,12 @@ export function createBoat(): THREE.Group {
 
     // 提手：一根半圆钢丝。没有它，桶口是三个同心圆，读起来像一只塑料杯
     const handle = new THREE.Mesh(
-      new THREE.TorusGeometry(0.152, 0.0085, 5, 20, Math.PI),
+      new THREE.TorusGeometry(0.165, 0.007, 5, 10, Math.PI),
       new THREE.MeshStandardMaterial({ color: 0xd6e3ea, metalness: 0.85, roughness: 0.3 }),
     );
-    // 半圆**立在桶口上**：绕 x 转 90° 会把它压平在桶口，
-    // 和桶沿的圆环叠成"两道口径"，读起来是一根铁丝箍
-    handle.position.y = 0.30;
-    handle.rotation.set(0, 0.62, 0);
+    // 提手斜靠在桶身外侧。
+    handle.position.y = 0.27;
+    handle.rotation.set(2.12, 0, 0);
     bucket.add(handle);
 
     bucket.scale.setScalar(1.15);
@@ -695,7 +767,7 @@ export function createBoat(): THREE.Group {
     const foamMat = new THREE.MeshStandardMaterial({
       // 02/06 的箱体是**青绿白**，不是中性白，更不是灰蓝。
       // 之前一直按"泡沫箱是白的"来调，所以怎么调都和概念图差一口气
-      color: 0xdcf6f3,
+      color: 0xc6fff8,
       map: coolerTexture(),
       // 泡沫的闭孔颗粒用 bump 表达：贴图只改明暗，轮廓不动，
       // 近看是颗粒、远看是干净白箱，正是泡沫箱的样子
@@ -786,13 +858,27 @@ export function createBoat(): THREE.Group {
     // 必须绕后沿转，才有泡沫箱掀盖的样子。latch 留在箱身上，跟着箱体走。
     const lidPivot = new THREE.Group();
     lidPivot.position.set(0, 0.292, -0.21);
-    const lid = roundBox(0.58, 0.055, 0.42, 0xcfe6ef, { roughness: 0.5 }, 0.022);
+    const lid = roundBox(0.58, 0.055, 0.42, 0xa3f4f0, { roughness: 0.57, map: plasticGrainTexture() }, 0.012);
     lid.position.set(0, 0.013, 0.21);
     lidPivot.add(lid);
+    // 压筋、两侧护角、锁扣座分别随盖和箱体运动。
+    const inset = box(0.494,0.009,0.322,0x8ddeda,{map:plasticGrainTexture()});
+    inset.position.set(0,0.043,0.21);
+    lidPivot.add(inset);
+    for (const side of [-1,1]) {
+      const strap = box(0.032,0.014,0.38,0xc4fff7);
+      strap.position.set(side*0.204,0.05,0.21);
+      lidPivot.add(strap);
+      const corner = box(0.033,0.242,0.018,0x83dcd9);
+      corner.position.set(side*0.252,0.133,0.201);
+      const catchBase = box(0.047,0.068,0.023,0x477c89);
+      catchBase.position.set(side*0.17,0.25,0.211);
+      const clasp = box(0.034,0.044,0.016,0xc7e4e8,{metalness:0.45});
+      clasp.position.set(side*0.17,0.254,0.229);
+      cooler.add(corner,catchBase,clasp);
+    }
     cooler.add(lidPivot);
-    const latch = roundBox(0.1, 0.05, 0.02, 0xe5873c, { roughness: 0.4 }, 0.008);
-    latch.position.set(0, 0.27, 0.212);
-    cooler.add(latch);
+
     const pCooler = put('冷藏箱', 0.64, -1.24, 0.30, 0.22);
     cooler.position.set(pCooler.x, D, pCooler.z);
     cooler.rotation.y = 0.12;
@@ -886,7 +972,7 @@ export function createBoat(): THREE.Group {
     holder.add(foot);
     // 竿座夹在右舷舷墙顶：甲板艏部面积不够，硬放在甲板上必然和塑料筐打架。
     // 真实渔船的竿座本来也是夹在舷墙上的
-    holder.position.set(0.76, D + 0.34, -2.30);
+    holder.position.set(0.80, D + 0.389, -2.30);
     holder.scale.setScalar(1.05);
     group.add(holder);
     reg({
@@ -902,54 +988,53 @@ export function createBoat(): THREE.Group {
     });
   }
 
-  /* ---------- 装备 8b：折叠的渔网（填中部空档） ---------- */
+  /* ---------- 手抄网：网兜自然塌在板面上，网口朝上 ---------- */
   {
     const netG = new THREE.Group();
-    for (let i = 0; i < 3; i++) {
-      const layer = roundBox(
-        0.34,
-        0.045,
-        0.26,
-        0xffffff,
-        {
-          // 网眼：菱形网格 + alphaTest 镂空，叠三层就是"一卷网"
-          map: netTexture(),
-          alphaMap: netAlphaTexture(),
-          alphaTest: 0.5,
-          transparent: true,
-          opacity: 1,
-          roughness: 0.85,
-          side: THREE.DoubleSide,
-        },
-        0.02,
-      );
-      layer.position.set(i * 0.012, 0.026 + i * 0.042, i * 0.008);
-      layer.rotation.y = i * 0.09;
-      netG.add(layer);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.188,0.012,6,16),matMetal);
+    rim.rotation.x = Math.PI/2;
+    rim.position.y = 0.081;
+    netG.add(rim);
+
+    // 平面投影 UV 让菱形在网兜中心保持原来的尺寸。
+    const bag = new THREE.CircleGeometry(0.187,16);
+    bag.rotateX(-Math.PI/2);
+    const pos = bag.getAttribute('position');
+    pos.setY(0,-0.067);
+    bag.computeVertexNormals();
+    const knots = netAlphaTexture();
+    knots.repeat.set(1.75,1.75);
+    const mesh = new THREE.Mesh(bag, new THREE.MeshStandardMaterial({
+      color:0x426578, map:netTexture(), alphaMap:knots, transparent:true,
+      depthWrite:false, side:THREE.DoubleSide, roughness:0.86
+    }));
+    mesh.position.y = rim.position.y;
+    netG.add(mesh);
+    const grip = cylinderBetween(new THREE.Vector3(0,0.083,0.18),
+      new THREE.Vector3(0,0.024,0.59),0.019,0.022,0x386078,8);
+    const collar = box(0.064,0.038,0.073,0xe19850);
+    collar.position.set(0,0.08,0.202);
+    for(let i=0;i<7;i++){
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.022,0.002,4,8),matMetal);
+      ring.position.y = 0.29+i*0.017;
+      ring.rotation.x = Math.PI/2;
+      grip.add(ring);
     }
-    // 浮子：几个橙白小球露在网外
-    for (let i = 0; i < 4; i++) {
-      const fl = new THREE.Mesh(
-        new THREE.SphereGeometry(0.022, 7, 5),
-        new THREE.MeshStandardMaterial({ color: i % 2 ? 0xf6fbfd : 0xf2913f, roughness: 0.4 }),
-      );
-      fl.position.set(-0.13 + i * 0.085, 0.085, 0.11 + (i % 2) * 0.05);
-      netG.add(fl);
-    }
-    const pFold = put('折叠渔网', 0.08, -1.16, 0.20, 0.16);
+    netG.add(grip,collar);
+    const pFold = put('手抄网', -0.015, -1.04, 0.21, 0.21);
     netG.position.set(pFold.x, D, pFold.z);
-    netG.rotation.y = -0.42;
+    netG.rotation.y = -0.68;
     group.add(netG);
     reg({
       id: 'net',
-      name: '折叠渔网',
+      name: '手抄网',
       hint: '抖掉网里的水',
       root: netG,
-      hw: 0.20,
-      hd: 0.16,
-      height: 0.16,
+      hw: 0.21,
+      hd: 0.21,
+      height: 0.11,
       lightness: 0.95,
-      parts: {},
+      parts: {bag:mesh},
     });
   }
 
@@ -979,7 +1064,7 @@ export function createBoat(): THREE.Group {
       // 太阳直射会把浅色表面推过 1.0，裁切之后 0.9 与 1.0 的差别全部消失，
       // 贴图就成了一张白纸。整体压一档，让最亮处落回 0.95 附近，
       // 明暗差才保得住。甲板例外（它就是要削顶的纯白）。
-      if (m.map) m.color.multiplyScalar(0.82);
+      if (m.map) m.color.multiplyScalar(0.96);
     };
     if (Array.isArray(mat)) mat.forEach(tune);
     else if (mat) tune(mat);
@@ -992,7 +1077,7 @@ export function createBoat(): THREE.Group {
   for (const f of foot) {
     // 贴片几乎贴住甲板（8mm）：原来在 +5cm，低角度看过去阴影和器物
     // 会错开一截，器物像悬空的
-    group.add(shadowBlob(f.hw * 2.1, f.hd * 2.1, f.x, D + 0.008, f.z, 1.0));
+    group.add(shadowBlob(f.hw * 2.1, f.hd * 2.1, f.x, D + (f.name === "塑料筐" ? stepHeight : 0) + 0.008, f.z, 1.0));
   }
 
   /* ---------- 甲板自检：越界与重叠 ----------

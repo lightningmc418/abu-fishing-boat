@@ -17,6 +17,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
+    uSteps: { value: 0 },
     uSaturation: { value: 1.02 },
     uContrast: { value: 0.99 },
     uLift: { value: 0.022 },
@@ -33,6 +34,7 @@ const GradeShader = {
   fragmentShader: /* glsl */ `
     precision highp float;
     uniform sampler2D tDiffuse;
+    uniform float uSteps;
     uniform float uSaturation;
     uniform float uContrast;
     uniform float uLift;
@@ -61,6 +63,7 @@ const GradeShader = {
       float vig = 1.0 - uVignette * dot(q, q) * 2.2;
       c *= vig;
 
+      if (uSteps > 0.0) c = floor(c*uSteps+0.5)/uSteps;
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
     }
   `,
@@ -112,10 +115,22 @@ export class Pipeline {
     if (q.get('smaa') === '0') this.smaa.enabled = false;
   }
 
+  style(mode:string) {
+    const u = this.grade.uniforms;
+    u.uSteps.value = mode==='0.55' ? 31 : 0;
+    u.uSaturation.value = mode==='classic' ? 1.09 : mode==='1' ? 1 : 1.04;
+    u.uContrast.value = mode==='0.55' ? 1.05 : 0.99;
+    this.bloom.strength = mode==='0.8' ? 0.22 : mode==='classic' ? 0.13 : 0.045;
+    this.smaa.enabled = mode!=='0.55' && new URLSearchParams(location.search).get('smaa')!=='0';
+  }
+
+  setRatio(value: number) {
+    this.composer.setPixelRatio(value);
+  }
+
   setSize(w: number, h: number) {
     this.composer.setSize(w, h);
-    this.bloom.setSize(w, h);
-    this.smaa.setSize(w, h);
+    // EffectComposer 会按实际像素比例同步所有 pass。
   }
 
   render() {

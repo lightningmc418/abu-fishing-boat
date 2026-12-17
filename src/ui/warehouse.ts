@@ -124,6 +124,7 @@ export class Warehouse {
           this.deps.onSold?.();
         }
       } else if (btn.id === 'wh-sell-all') {
+        if (!confirm('出售所有未锁定、未制成标本的渔获？')) return;
         const r = eco.sellAllStored();
         this.marks.clear();
         this.render();
@@ -142,8 +143,8 @@ export class Warehouse {
       const uid = Number(li.dataset.uid);
       if (this.picking) {
         const f = this.deps.economy.fishLog.find((x) => x.uid === uid);
-        if (f?.spec) {
-          this.deps.hud.toast('标本不卖，先取下');
+        if (f?.spec || f?.locked) {
+          this.deps.hud.toast(f.locked ? '已锁定，先在详情解锁' : '标本不卖，先取下');
           return;
         }
         if (this.marks.has(uid)) this.marks.delete(uid);
@@ -213,7 +214,15 @@ export class Warehouse {
       const btn = (e.target as HTMLElement).closest('button[data-act]') as HTMLButtonElement | null;
       if (!btn) return;
       const eco = this.deps.economy;
-      if (btn.dataset.act === 'make') {
+      if (btn.dataset.act === 'lock') {
+        const f = eco.fishLog.find(item => item.uid === Number(btn.dataset.uid));
+        if (!f) return;
+        f.locked = !f.locked;
+        this.marks.delete(f.uid);
+        eco.save();
+        this.render();
+        this.openDetail(f.uid, null);
+      } else if (btn.dataset.act === 'make') {
         const uid = Number(btn.dataset.uid);
         const r = eco.makeSpecimen(uid);
         if (r.ok) {
@@ -285,9 +294,9 @@ export class Warehouse {
     this.statEl.textContent = `仓库 ${eco.fishLog.length}/${eco.logCap} 条 · 标本 ${eco.specCount} 件 · 现金 ¥${eco.money.toLocaleString('zh-CN')}`;
 
     // 多选时列表里出现勾选框；已经卖不掉的（标本）点不动，直接在这里挡
-    const sellable = eco.fishLog.filter((f) => !f.spec);
+    const sellable = eco.fishLog.filter((f) => !f.spec && !f.locked);
     const sellAllSum = sellable.reduce((n, f) => n + f.value, 0);
-    const pickedSum = eco.fishLog.reduce((n, f) => (this.marks.has(f.uid) && !f.spec ? n + f.value : n), 0);
+    const pickedSum = eco.fishLog.reduce((n, f) => (this.marks.has(f.uid) && !f.spec && !f.locked ? n + f.value : n), 0);
     const pickBtn = this.toolsEl.querySelector('#wh-pick') as HTMLButtonElement;
     const selBtn = this.toolsEl.querySelector('#wh-sell-sel') as HTMLButtonElement;
     const allBtn = this.toolsEl.querySelector('#wh-sell-all') as HTMLButtonElement;
@@ -312,7 +321,7 @@ export class Warehouse {
                 <b>${f.name}</b>
                 <i>${f.mass.toFixed(2)}kg · ${f.lenCm.toFixed(0)}cm · ${ageText(f.ageY)} · ${f.grade}</i>
               </span>
-              ${f.spec ? '<span class="wh-badge">标本</span>' : ''}
+              ${f.locked ? '<span class="wh-badge">锁</span>' : f.spec ? '<span class="wh-badge">标本</span>' : ''}
               <span class="wh-val">¥${f.value}</span>
             </li>`,
           )
@@ -395,7 +404,8 @@ export class Warehouse {
                 can.ok ? `制作标本 · ¥${cost.toLocaleString('zh-CN')}` : can.why
               }</button>`
         }
-        <button data-act="sell" data-uid="${f.uid}" ${isSpec ? 'disabled' : ''}>${
+        <button data-act="lock" data-uid="${f.uid}">${f.locked ? "解锁" : "锁定"}</button>
+        <button data-act="sell" data-uid="${f.uid}" ${isSpec || f.locked ? 'disabled' : ''}>${
           isSpec ? '标本不卖' : `卖出这条 · ¥${f.value.toLocaleString('zh-CN')}`
         }</button>
       </div>

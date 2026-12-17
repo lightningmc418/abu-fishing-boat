@@ -1,3 +1,4 @@
+import { outfit, reef } from './scene/coast';
 import '7.css/dist/7.css';
 import './style.css';
 import * as THREE from 'three';
@@ -5,6 +6,7 @@ import * as THREE from 'three';
 import { PALETTE, LAYOUT } from './palette';
 import { createSky } from './scene/sky';
 import { createSea } from './scene/sea';
+import { createShoal } from './scene/shoal';
 import { createBoat } from './scene/boat';
 import type { DeckItem } from './scene/boat';
 import { createIslands } from './scene/islands';
@@ -167,6 +169,15 @@ pmrem.dispose();
 const sunLight = new THREE.DirectionalLight(0xfffdfa, 1.18);
 sunLight.position.copy(sunDir).multiplyScalar(180);
 scene.add(sunLight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024,1024);
+Object.assign(sunLight.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:172,far:188});
+sunLight.shadow.camera.updateProjectionMatrix();
+sunLight.shadow.normalBias=0.008;
+sunLight.shadow.bias=-0.00035;
+sunLight.shadow.intensity=0.68;
 
 // 高雾暖光：天空不是纯蓝的，靠地平线那一段被太阳烘成暖白。
 // 缺了它，所有白色表面都会被天光染成青蓝，甲板始终白不回来
@@ -194,6 +205,28 @@ if (new URLSearchParams(location.search).get('hideboat') === '1') boat.visible =
 // 甲板上每一件能互动的器物都在建模时登记过：根节点、占地、轻重
 const deckItems = (boat.userData.deckItems ?? []) as DeckItem[];
 scene.add(boat);
+const updateCabin = outfit(boat,deckItems);
+const updateReef = reef(scene);
+const snap = {value:0};
+const glimmer = {value:0};
+boat.traverse(obj=>{
+  if (!(obj instanceof THREE.Mesh) || !obj.material) return;
+  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+  obj.castShadow = mats.some(m=>m.isMeshStandardMaterial && !m.transparent);
+  obj.receiveShadow = obj.castShadow;
+  for (const m of mats) {
+    if (!(m instanceof THREE.MeshStandardMaterial)) continue;
+    m.onBeforeCompile = shader=>{
+      shader.uniforms.uSnap = snap;
+      shader.uniforms.uBounceTime = glimmer;
+      shader.vertexShader = 'uniform float uSnap; uniform float uBounceTime; varying float vSeaLight;\n'+shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+        vec3 pBoat=(modelMatrix*vec4(transformed,1.)).xyz;
+        vSeaLight=0.045*pow(abs(sin(pBoat.z*10.+uBounceTime)*cos(pBoat.x*8.-uBounceTime*0.7)),4.);
+        if(uSnap>0.0 && gl_Position.w>0.1) gl_Position.xy=mix(gl_Position.xy, floor(gl_Position.xy/gl_Position.w*220.+0.5)/220.*gl_Position.w,0.42);`);
+      shader.fragmentShader = 'varying float vSeaLight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= vec3(1.,1.+vSeaLight,1.+2.*vSeaLight);\n#include <opaque_fragment>');
+    };
+  }
+});
 
 // 甲板布局自检：穿模问题写进隐藏节点，无头环境可以直接读出来，
 // 不必靠肉眼看截图猜"这两件是不是打架了"
@@ -209,10 +242,11 @@ if (deckIssues.length) {
 /* ---------------- 钓组与玩法 ---------------- */
 const sfx = new Sfx();
 const economy = new Economy();
+window.addEventListener('abu-save-error', () => hud.toast('保存失败，请检查浏览器存储空间，暂勿关闭页面'));
 // ?reset=1：截图/自检前清档（无头浏览器 profile 会留着 localStorage，不清就叠着跑）
-if (new URLSearchParams(location.search).get('reset') === '1') {
+if (import.meta.env.DEV && new URLSearchParams(location.search).get('reset') === '1') {
   try {
-    for (const k of ['abu-boat-save-v4', 'abu-boat-save-v3', 'abu-boat-save-v1', 'abu-boat-lure-v1']) {
+    for (const k of ['abu-boat-save-v4-backup', 'abu-boat-save-v4', 'abu-boat-save-v3', 'abu-boat-save-v1', 'abu-boat-lure-v1']) {
       localStorage.removeItem(k);
     }
   } catch {
@@ -235,6 +269,7 @@ const game = new FishingGame(rig, camera, {
     stl(`CATCH ${info.species.name} ${info.mass.toFixed(2)}kg ¥${info.value}`);
     sfx.landed();
     const before = economy.level.level;
+    const discovered = !economy.stats.speciesCaught.includes(info.species.id);
     const gain = economy.add(info, { night: time.phase === 'night', rain: time.weather === 'rain' });
     hud.updateHold(economy.hold, economy.capacity, economy.money);
     if (economy.level.level > before) {
@@ -244,7 +279,8 @@ const game = new FishingGame(rig, camera, {
       hud.toast(`+${gain} 经验 · ${info.species.rarity}`);
     }
     for (const a of checkAchievements(economy)) hud.toast(`成就 · ${a.name}`);
-    if (economy.isFull) hud.toast('冰舱满了，回港卸货');
+    if (discovered) hud.toast('图鉴解锁 · ' + info.species.name);
+    if (economy.isFull) { document.body.classList.remove('quiet-deck'); hud.toast('冰舱满了，回港卸货'); }
     /* 卡片要等动画亮完再弹：先看鱼被甩到脸前亮相、再摆回竿梢（rig 里约 1.1 秒），
      * 竖屏卡片居中才不会第一时间糊住鱼。只认最新一竿（catchToken）——
      * 自检/意外 reset 在延时里发生的话，到点发现 phase 不是 landed 就不弹。 */
@@ -279,6 +315,7 @@ const islands = createIslands();
 scene.add(islands);
 const gulls = createGulls();
 scene.add(gulls);
+const updateShoal = createShoal(scene);
 
 hud.updateHold(economy.hold, economy.capacity, economy.money);
 
@@ -328,10 +365,11 @@ const screens = new Screens({
   hud,
   time,
   onStart: () => {
-    window.setTimeout(() => hud.toast('甲板上的东西都能点 · 问号看操作'), 900);
+    sfx.unlock();
+    window.setTimeout(() => hud.toast('甲板物品可点 · 问号看操作'), 900);
   },
-  onSell: () => {
-    const { total, count } = economy.sellAll();
+  onSell: (ids) => {
+    const { total, count } = economy.sellAll(ids);
     hud.updateHold(economy.hold, economy.capacity, economy.money);
     for (const a of checkAchievements(economy)) hud.toast(`成就 · ${a.name}`);
     if (count > 0) {
@@ -340,8 +378,8 @@ const screens = new Screens({
     }
   },
   // 冰舱整舱存进仓库：不换钱，但鱼留下来了（以后能卖、能做标本）
-  onStore: () => {
-    const { moved, left, value } = economy.storeAll();
+  onStore: (ids) => {
+    const { moved, left, value } = economy.storeAll(ids);
     hud.updateHold(economy.hold, economy.capacity, economy.money);
     if (moved > 0) {
       sfx.landed();
@@ -403,6 +441,28 @@ function resize() {
   camera.updateProjectionMatrix();
   pipeline.setSize(w, h);
 }
+const quality = document.querySelector<HTMLSelectElement>('#deck-quality')!;
+function applyQuality() {
+  snap.value = Number(quality.value==='0.55');
+  pipeline.style(quality.value);
+  const ratio = quality.value === 'classic' ? Math.min(devicePixelRatio,1.5) : quality.value === '1' ? Math.min(devicePixelRatio, 2) : Number(quality.value);
+  renderer.setPixelRatio(ratio);
+  pipeline.setRatio(ratio);
+  canvas.style.imageRendering = ratio < 0.7 ? 'pixelated' : 'auto';
+  resize();
+}
+if (!bootQuery.has('px')) applyQuality();
+quality.onchange = () => {
+  applyQuality();
+  try { localStorage.setItem('abu-quality', quality.value); } catch { /* 本次有效 */ }
+};
+try {
+  const saved = localStorage.getItem('abu-quality');
+  if (saved && ['classic','1', '0.8', '0.55'].includes(saved) && !bootQuery.has('px')) {
+    quality.value = saved;
+    applyQuality();
+  }
+} catch { /* 无存储时保留默认值 */ }
 window.addEventListener('resize', resize);
 resize();
 
@@ -615,7 +675,11 @@ canvas.addEventListener('pointercancel', releasePointer);
 const keys = new Set<string>();
 let muted = false;
 window.addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]')) return;
   const k = e.key.toLowerCase();
+  if (e.key === 'Escape' || k === 'h' && !e.repeat && !screens.isOpen()) {
+    document.body.classList.toggle('quiet-deck', k === 'h' && !document.body.classList.contains('quiet-deck'));
+  }
   keys.add(k);
   if (k === 'escape') {
     if (inspect?.active) inspect.close();
@@ -683,9 +747,10 @@ function applyLook() {
   sunLight.color.copy(look.lightColor);
   sunLight.intensity = look.lightIntensity;
   // 补光跟着天空亮度走：夜里只剩一点冷光，甲板才不会平
-  hazeLight.intensity = 0.20 + look.hazeIntensity * 0.62;
+  const daylight = THREE.MathUtils.smoothstep(look.sunDir.y, -0.08, 0.48) * (1 - time.wet * 0.65);
+  hazeLight.intensity = 0.20 + look.hazeIntensity * 0.62 + daylight * 0.92;
   hazeLight.color.copy(look.skyHorizon).lerp(new THREE.Color(0xffffff), 0.55);
-  bounce.intensity = 0.06 + look.envIntensity * 0.5;
+  bounce.intensity = 0.06 + look.envIntensity * 0.5 + daylight * 0.52;
   bounce.color.copy(look.waterNear).lerp(new THREE.Color(0xa8e4e8), 0.5);
 
   scene.environmentIntensity = look.envIntensity;
@@ -793,12 +858,20 @@ function tick() {
   const inK = Math.min(1, Math.max(0, (sceneAge - 0.25) / 1.95));
   const rainIn = inK * inK * (3 - 2 * inK);
   rain.update(dt, time.rain * rainIn, camera);
-  sea.update(t);
+  sea.update(t,time.rain,look.moonAmt);
   sky.update(t);
   for (const f of swimmers) f.update(t);
   updateGulls(gulls, t);
+  updateShoal(t);
+  glimmer.value=t;
+  updateCabin(t,look.sunDir.y);
+  updateReef(t,look.sunDir.y);
+  sfx.surf(t, time.rain);
   // 面板/特写打开时不该还在算悬停
-  if (screens.isOpen() || inspect?.active) deck.setPointer(0, 0, false);
+  if (screens.isOpen() || inspect?.active) {
+    document.body.classList.remove('quiet-deck');
+    deck.setPointer(0, 0, false);
+  }
   // 器物跟着船摇，还会顺着横摇滑一点；悬停/点击也在这里收口
   deck.update(dt, pose);
 
@@ -887,7 +960,7 @@ if (selftest) window.setTimeout(runSelfTest, 600);
 
 // 头一回来不知道甲板能点：给一次轻提示（演示与自检模式不弹，主页打开时由 onStart 弹）
 if (!selftest && !query.get('demo') && query.get('skipintro') === '1') {
-  window.setTimeout(() => hud.toast('甲板上的东西都能点 · 问号看操作'), 3200);
+  window.setTimeout(() => hud.toast('甲板物品可点 · 问号看操作'), 3200);
 }
 
 /* ---------------- 主页 ---------------- */
@@ -900,7 +973,7 @@ const skipHome =
   query.get('hover') !== null;
 if (!skipHome) screens.showHome();
 else if (!selftest && query.get('demo') === null) {
-  window.setTimeout(() => hud.toast('甲板上的东西都能点 · 问号看操作'), 3200);
+  window.setTimeout(() => hud.toast('甲板物品可点 · 问号看操作'), 3200);
 }
 
 // 无头验证：?act=bucket|cooler|anchor 触发一次互动，?hover=cooler 强制悬停

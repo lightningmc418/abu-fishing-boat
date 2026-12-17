@@ -19,6 +19,33 @@ export class Sfx {
   private tickTimer = 0;
 
   private muted = false;
+  private channel = 0;
+  private beatAt = 0;
+  private beat = 0;
+  radio() {
+    this.unlock();
+    this.channel = (this.channel+1)%3;
+    this.beatAt = this.beat = 0;
+    return this.channel;
+  }
+  private surfGain?: GainNode;
+  private surfFilter?: BiquadFilterNode;
+
+  surf(time: number, rain: number) {
+    if (!this.ctx || !this.surfGain || !this.surfFilter) return;
+    if (this.channel && this.ctx.currentTime >= this.beatAt) {
+      const calm = this.channel === 1;
+      const notes = calm ? [0,7,11,14,12,7,4,9,-3,4,7,11,9,4,0,4] : [0,12,10,7,3,7,5,3,-2,5,10,12,15,10,7,5];
+      const step = this.beat++ % notes.length;
+      const freq = (calm ? 220 : 293.66)*2**(notes[step]/12);
+      this.tone({freq,dur:calm ? 0.75 : 0.32,gain:0.068,type:calm?'sine':'triangle'});
+      if (step%4===0) this.tone({freq:freq/2,dur:1.08,gain:0.07});
+      this.beatAt=this.ctx.currentTime+(calm?0.46:0.3);
+    }
+    const swell = 0.5 + Math.sin(time * 0.91 + Math.sin(time * 0.34)) * 0.5;
+    this.surfGain.gain.setTargetAtTime(0.06 + swell * 0.08 + rain * 0.04, this.ctx.currentTime, 0.18);
+    this.surfFilter.frequency.setTargetAtTime(430 + 440 * swell + rain * 1300, this.ctx.currentTime, 0.25);
+  }
 
   /** 首次用户手势后调用，之后所有音效才有效 */
   unlock() {
@@ -39,6 +66,15 @@ export class Sfx {
       const data = buf.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       this.noise = buf;
+      const source = this.ctx.createBufferSource();
+      source.buffer = buf;
+      source.loop = true;
+      this.surfFilter = this.ctx.createBiquadFilter();
+      this.surfFilter.type = 'lowpass';
+      this.surfGain = this.ctx.createGain();
+      this.surfGain.gain.value = 0;
+      source.connect(this.surfFilter).connect(this.surfGain).connect(this.master);
+      source.start();
     } catch {
       this.ctx = null;
     }

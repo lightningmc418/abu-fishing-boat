@@ -66,7 +66,8 @@ function planeUV(geo: THREE.BufferGeometry, uvs: number[]) {
  */
 export function createFish(opts: FishOptions = {}): THREE.Group {
   const L = opts.length ?? 0.7;
-  const G = opts.girth ?? 0.26;
+  const key = opts.species ?? '';
+  const G = (opts.girth ?? 0.26) * (/hairtail/.test(key) ? 0.46 : /mackerel/.test(key) ? 0.74 : /pomfret/.test(key) ? 1.42 : /grouper/.test(key) ? 1.1 : 1);
   const W = opts.width ?? 0.11;
 
   const backHex = hex(opts.color, '#3f6b80');
@@ -93,7 +94,7 @@ export function createFish(opts: FishOptions = {}): THREE.Group {
     flatShading: true,
     // 照片贴图不要那么亮：0.2 的粗糙度 + 满环境光会把整条鱼洗成
     // 一层白反光，"鱼长什么样"全被高光盖住。哑一档，颜色才出来
-    roughness: usePhoto ? 0.44 : 0.2,
+    roughness: usePhoto ? 0.39 : 0.2,
     metalness: 0.04,
     // 湿润的鱼皮：环境反射偏一点，腹部才有概念图那种"反着天光"的亮
     envMapIntensity: usePhoto ? 0.85 : 1.25,
@@ -189,7 +190,29 @@ export function createFish(opts: FishOptions = {}): THREE.Group {
       transparent: true,
       opacity: 0.94,
     });
-    group.add(new THREE.Mesh(tailPhoto, tailMat));
+    tailPhoto.translate(-tx,0,0);
+    const tail = new THREE.Mesh(tailPhoto, tailMat);
+    tail.position.x = tx;
+    tail.name = 'caudal';
+    group.add(tail);
+    const pectoral = tailMat.clone();
+    pectoral.opacity = 0.4;
+    pectoral.depthWrite = false;
+    pectoral.color.multiplyScalar(0.65);
+    // 胸鳍根部贴着腹线，末端向尾部收尖。
+    for (const side of [-1,1]) {
+      const shape = new THREE.Shape();
+      shape.moveTo(0.82,0.54);
+      shape.lineTo(0.96,-0.29);
+      shape.lineTo(-0.3,-0.6);
+      shape.lineTo(-1.06,-0.24);
+      shape.closePath();
+      const fin = new THREE.Mesh(new THREE.ShapeGeometry(shape),pectoral);
+      fin.scale.set(L*0.113,G*0.105,1);
+      fin.position.set(L*0.097,-G*0.08,side*W*0.42);
+      fin.rotation.set(0,side*0.12,0.38);
+      group.add(fin);
+    }
     return group;
   }
 

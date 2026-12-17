@@ -34,14 +34,16 @@ const SPOOL_Y = -0.045;
  * 段与段在节点上速度、加速度都对齐 → 整条曲线 C2（几何上 G2）。
  */
 /** 脸前亮相时鱼体长占画面宽度的比例（竖屏更窄，占比更高才够大） */
-const CATCH_FACE_FILL_WIDE = 0.56;
-const CATCH_FACE_FILL_TALL = 0.78;
+const CATCH_FACE_FILL_WIDE = 0.48;
+const CATCH_FACE_FILL_TALL = 0.70;
 /** 亮相时比正常挂鱼略大一点：让"贴脸"更有冲击力 */
 const CATCH_FACE_SCALE = 1.12;
 /** 飞出去时的缩放：比亮相略大一点，甩到脸前再收回来 */
 const CATCH_SWING_SCALE = 1.24;
 
 export class RodRig {
+  private readonly drops = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),new THREE.MeshBasicMaterial({color:0xb6efff,transparent:true,opacity:0.74}),12);
+  private readonly drip = new THREE.Object3D();
   readonly root = new THREE.Group();
   /** 竿尖（世界坐标由 getWorldPosition 取） */
   private readonly tipNode = new THREE.Object3D();
@@ -159,7 +161,26 @@ export class RodRig {
       geo.rotateX(-Math.PI / 2);
       geo.translate(0, 0, -segLen / 2);
       const mesh = new THREE.Mesh(geo, rodMat);
+      if(i===0) {
+        const label=document.createElement('canvas');
+        label.width=128; label.height=64;
+        const ctx=label.getContext('2d')!;
+        ctx.fillStyle='#18354b'; ctx.fillRect(0,0,128,64);
+        ctx.fillStyle='#f6d685'; ctx.font='bold italic 13px Arial';
+        for(let y=13;y<64;y+=16) ctx.fillText('ABU   •   SURF  72',5,y);
+        const tag=new THREE.CanvasTexture(label);
+        tag.colorSpace=THREE.SRGBColorSpace;
+        const decal=new THREE.Mesh(new THREE.CylinderGeometry(r1+0.001,r0+0.001,segLen*0.66,6,1,true),
+          new THREE.MeshStandardMaterial({map:tag,roughness:0.45}));
+        decal.rotation.x=-Math.PI/2;
+        decal.position.z=-segLen*0.54;
+        seg.add(decal);
+      }
       seg.add(mesh);
+      const binding = new THREE.Mesh(new THREE.CylinderGeometry(r0*1.09,r0*1.09,0.018,8),new THREE.MeshStandardMaterial({color:i%2 ? 0x459cd0 : 0xd3ac66,metalness:0.62,roughness:0.29}));
+      binding.rotation.x = Math.PI/2;
+      binding.position.z = -segLen*0.13;
+      seg.add(binding);
       this.segments.push(seg);
       parent = seg;
     }
@@ -200,6 +221,13 @@ export class RodRig {
     grip.rotation.x = Math.PI / 2;
     grip.position.z = -0.10;
     this.root.add(grip);
+    const wrap = new THREE.MeshStandardMaterial({color:0x233242,roughness:0.82});
+    for(let i=0;i<9;i++) {
+      const strip = new THREE.Mesh(new THREE.TorusGeometry(0.0195,0.0016,4,8),wrap);
+      strip.position.z=-0.055-i*0.018;
+      strip.rotation.x=0.14;
+      this.root.add(strip);
+    }
 
     /* ---------------- 卷线器 ----------------
      * 之前这里是空的（注释写"第一人称没有手，单个黑筒会读成穿模"）。
@@ -329,6 +357,13 @@ export class RodRig {
 
     const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.019, 0.024, 12), lightMetal);
     this.spoolNode.add(spool);
+    for (let i=0;i<8;i++) {
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.005,0.004,0.002), darkMetal);
+      const angle=i*Math.PI/4;
+      vent.position.set(Math.sin(angle)*0.0196,-0.009,Math.cos(angle)*0.0196);
+      vent.rotation.y=angle;
+      this.spoolNode.add(vent);
+    }
 
     // 杯沿：不给这一圈，线杯就是一根圆柱，"绕线"这件事读不出来
     const lip = new THREE.Mesh(new THREE.TorusGeometry(0.0195, 0.0022, 4, 16), chrome);
@@ -408,6 +443,9 @@ export class RodRig {
     );
     flag.position.y = 0.375;
     this.float.add(flag);
+    this.drops.visible=false;
+    this.drops.frustumCulled=false;
+    scene.add(this.drops);
     scene.add(this.float);
 
     /* ---------------- 涟漪 ---------------- */
@@ -652,6 +690,7 @@ export class RodRig {
   }
 
   private disposeCatch() {
+    this.drops.visible=false;
     if (this.catchLine) {
       this.scene.remove(this.catchLine);
       this.catchLine.geometry.dispose();
@@ -809,11 +848,13 @@ export class RodRig {
     const f = this.catchFish;
     if (!f) return;
     if (!this.catchFrozen) this.catchT += dt;
+    const tail = f.getObjectByName('caudal');
+    if (tail) tail.rotation.y = Math.sin(this.catchT*31) * (0.64*Math.exp(-this.catchT*2.1)+0.09);
     const t = this.catchT;
     const tip = this.getTipWorld(this.tipWorld);
 
     /* ---- 眼前亮相点：按相机 FOV / 宽高比反算距离 ----
-     * 目标是让鱼体长占画面宽 fill（横屏 56%、竖屏 78%）：
+     * 目标是让鱼体长占画面宽 fill（横屏 48%、竖屏 70%）：
      * 可见宽 = 2·d·tan(fov/2)·aspect，直接解 d，竖屏才不会被拉出画。
      * 再给个下限 0.30m，避免小鱼贴穿近裁剪面（near=0.15）。 */
     const cam = this.camera as THREE.PerspectiveCamera;
@@ -953,6 +994,19 @@ export class RodRig {
     f.position.copy(this.catchLocal).applyMatrix4(this.camera.matrixWorld);
     f.scale.setScalar(scale);
     f.quaternion.copy(this.catchCamQuat).multiply(this.catchLocalQuat);
+    this.drops.visible=this.catchT>0.22 && this.catchT<1.06;
+    if(this.drops.visible) {
+      for(let i=0;i<12;i++) {
+        const age=this.catchT-0.22-i*0.046;
+        const r=age>0 && age<0.32 ? this.catchLen*0.009*(1-age/0.32) : 0;
+        this.drip.position.set(((i*7)%12-6)*0.065,-0.1,0.02).multiplyScalar(this.catchLen*scale).applyQuaternion(f.quaternion).add(f.position);
+        this.drip.position.y-=4.9*age*age;
+        this.drip.scale.set(r,r*(1+age*7),r);
+        this.drip.updateMatrix();
+        this.drops.setMatrixAt(i,this.drip.matrix);
+      }
+      this.drops.instanceMatrix.needsUpdate=true;
+    }
 
     if (this.catchLine) {
       // 线头咬在鱼嘴（模型头端 +x 略往里），随朝向和缩放走；

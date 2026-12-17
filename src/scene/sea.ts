@@ -67,6 +67,8 @@ uniform vec3 uHorizon;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform float uChop;
+uniform float uRain;
+uniform float uMoon;
 varying vec3 vWorldPos;
 
 ${SKY_GLSL}
@@ -214,7 +216,10 @@ void main() {
   // 细节反射里偏暗的那半边也让水暗一点，浪才有体积，不是一张亮纸
   refl *= 0.90 + 0.10 * skyDetail.g;
 
-  vec3 col = mix(body, refl, F);
+  // 日照下近水透出青色，保留远景、日落和月光反射。
+  float lagoon = smoothstep(0.08, 0.58, L.y) * (1.0 - smoothstep(8.0, 145.0, d));
+  body *= mix(vec3(1.0), vec3(0.29, 1.12, 1.06), lagoon);
+  vec3 col = mix(body, refl, F * (1.0 - 0.18 * lagoon));
 
   /* ---- 太阳镜面：GGX，不是三根 pow ----
    *
@@ -234,7 +239,8 @@ void main() {
   // 高光钳制：物理值在这里是 1e4 量级，HDR 管线里留 6 就够 Bloom 抓，
   // 再高只会把整条光路冲成纯白（tidewater 也钳，它钳到 400 是因为 fp16）
   float spec = min(dGGX * Fs * 6.0, 6.0);
-  col += uSunColor * spec * max(dot(N, L), 0.0);
+  // 压低正午船头反光，留出浮漂和鱼线的对比度。
+  col += uSunColor * spec * max(dot(N, L), 0.0) / (1.0 + 1.65 * lagoon * spec);
 
   // 波峰透光（次表面散射）：浪尖那层青绿。
   // tidewater 用 (0.12, 0.55, 0.45) × 0.06，只在波峰、只朝太阳的一面。
@@ -252,13 +258,47 @@ void main() {
   // ---- 远景并入雾色 ----
   col = mix(col, skyColor(vec3(0.0, 0.02, -1.0), uSunDir, uSkyTop, uHorizon) * 0.88, smoothstep(600.0, 2400.0, d));
 
+  // 交错的两层波纹在近水形成细亮的焦散线，远处平滑淡出。
+  float shallows = 1.0-smoothstep(3.0,27.0,d);
+  vec2 flow = texture2D(uNorm,uv*0.033 + uTime*vec2(0.005,-0.003)).xy - 0.5;
+  vec2 cell = uv*0.157 + flow*0.092;
+  float cA = texture2D(uNorm,cell+vec2(0.006,0.004)*uTime).a;
+  float cB = texture2D(uNorm,cell.yx*1.27-vec2(0.004,0.007)*uTime).a;
+  float caustic = 1.0-smoothstep(0.003,0.036,abs(cA+cB-1.0));
+  float dayK = smoothstep(-0.12,0.36,L.y);
+  col *= mix(vec3(0.56,0.74,1.0),vec3(1.0),shallows);
+  col += vec3(0.46,0.91,1.0)*shallows*caustic*mix(0.027,0.16,dayK)*(0.6+0.8*hA);
+  // 近船的薄泡沫、落雨圆环、浅水下的小鱼剪影。
+  vec2 bow = vec2(uv.x,uv.y*0.44);
+  float foam = 1.0-smoothstep(0.025,0.16,abs(length(bow)-1.40+0.18*flow.x));
+  col += foam*vec3(0.47,0.62,0.65)*smoothstep(0.35,0.72,cA)*(0.18+dayK);
+  if (uRain>0.01 && d<22.0) {
+    vec2 grid=uv*2.65;
+    float seed=fract(sin(dot(floor(grid),vec2(41.13,73.7)))*4753.0);
+    float age=fract(uTime*1.93+seed);
+    vec2 offset=0.26*(fract(vec2(71.13,27.1)*seed)-0.5);
+    float ring=abs(length(fract(grid)-0.5-offset)-age*0.34);
+    col+=vec3(0.23,0.36,0.48)*(1.0-smoothstep(0.0,0.048,ring))*(1.0-age)*uRain*shallows*step(0.62,seed);
+  }
+  if (d<16.0) {
+    vec2 school=uv+flow*0.12-vec2(mod(uTime*0.79,38.0)-18.0,-6.0+1.15*sin(uTime*0.21));
+    for (int i=0;i<4;i++) {
+      float j=float(i);
+      vec2 p=school+vec2(0.57*j,0.53*sin(j*4.0)+0.13*sin(uTime*2.4+j));
+      p.y+=0.026*sin(8.0*uTime+9.0*p.x);
+      float fish=length(p*vec2(3.0,11.0));
+      float tail=length((p+vec2(0.33,0.0))*vec2(11.0,10.0));
+      col*=1.0-0.38*(1.0-smoothstep(0.5,1.24,min(fish,tail)))*shallows;
+    }
+  }
+  col+=uMoon*vec3(0.16,0.28,0.44)*pow(max(0.0,dot(reflect(-V,Nd),L)),70.0);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
 
 export interface Sea {
   mesh: THREE.Mesh;
-  update: (t: number) => void;
+  update: (t: number,rain?:number,moon?:number) => void;
   /** 时段/天气：水色、反射天空、太阳或月亮的光路 */
   setLook: (l: {
     near: THREE.Color;
@@ -290,7 +330,7 @@ export function createSea(sunDir: THREE.Vector3): Sea {
       uHorizon: { value: new THREE.Color(PALETTE.skyHorizon) },
       uSunDir: { value: sunDir.clone() },
       uSunColor: { value: new THREE.Color(0xffffff) },
-      uChop: { value: 1 },
+      uChop: { value: 1 }, uRain: {value:0}, uMoon:{value:0},
     },
     vertexShader: VERT,
     fragmentShader: FRAG,
@@ -301,7 +341,9 @@ export function createSea(sunDir: THREE.Vector3): Sea {
 
   return {
     mesh,
-    update(t: number) {
+    update(t: number,rain=0,moon=0) {
+      mat.uniforms.uRain.value=rain;
+      mat.uniforms.uMoon.value=moon;
       (mat.uniforms.uTime as { value: number }).value = t;
     },
     setLook(l) {

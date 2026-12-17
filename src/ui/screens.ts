@@ -1,3 +1,4 @@
+import { showBook, sortCatch } from './book';
 import type { Economy } from '../game/economy';
 import { EQUIP_MAX, levelFromXp } from '../game/economy';
 import { ACHIEVEMENTS } from '../game/achievements';
@@ -24,9 +25,9 @@ interface Deps {
   hud: Hud;
   time: { day: number; phase: DayPhase; clock: string; weather: Weather };
   onStart: () => void;
-  onSell: () => void;
+  onSell: (ids?: Set<number>) => void;
   /** 冰舱整舱存入仓库（不换钱） */
-  onStore: () => void;
+  onStore: (ids?: Set<number>) => void;
   onOpenHelp: () => void;
   /** 饵/装备变化后通知甲板与状态机 */
   onLures: () => void;
@@ -43,7 +44,7 @@ export class Screens {
   private readonly home: HTMLElement;
   private readonly port: HTMLElement;
   private readonly tackle: HTMLElement;
-  private resetArmed = 0;
+  private resetArmed = -Infinity;
   private tab: 'lure' | 'box' = 'lure';
   private prevMode: 'home' | 'port' | null = null;
 
@@ -62,9 +63,11 @@ export class Screens {
           <div class="home-actions">
             <button id="home-start" class="default">出海</button>
             <button id="home-warehouse">仓库</button>
+            <button id="home-book">鱼类图鉴</button>
             <button id="home-achv">成就</button>
             <button id="home-help">操作说明</button>
             <button id="home-about">关于</button>
+            <select id="deck-quality" aria-label="画质"><option value="classic">经典千禧年</option><option value="0.55">PS1 复古</option><option value="0.8">PS2 怀旧</option><option value="1">原生清晰</option></select>
             <button id="home-reset">清档</button>
           </div>
           <p class="home-foot" id="home-foot">左键抛竿 · 右键环视 · 点甲板上的东西可以互动。出海前先看时间与天气。</p>
@@ -80,7 +83,7 @@ export class Screens {
         <div class="window-body">
           <div class="port-grid">
             <section class="port-col">
-              <h4>冰舱 <span id="port-cap" class="port-dim">0/12</span></h4>
+              <h4 style="display:flex;align-items:center;gap:6px"><button id="sort-catch">分拣</button>冰舱 <span id="port-cap" class="port-dim">0/12</span></h4>
               <ul class="port-hold" id="port-hold"></ul>
               <div class="port-sum" id="port-sum">空舱</div>
               <div class="port-actions">
@@ -126,6 +129,7 @@ export class Screens {
         <div class="window-body">
           <div class="slot-strip" id="slot-strip"></div>
           <p class="tackle-hint" id="tackle-hint">点下面的饵装上/卸下；四个位置会跟着甲板上的饵盒一起变。</p>
+          <select id="lure-sort" aria-label="鱼饵排序"><option>全部鱼饵</option><option>只看已装备</option><option>等口最快</option><option>大物优先</option><option>稀有优先</option><option>咬钩时间最长</option></select>
           <ul class="lure-grid" id="lure-grid"></ul>
           <div class="tackle-foot">
             <span id="tackle-count"></span>
@@ -187,6 +191,16 @@ export class Screens {
         if (this.mode === 'port') this.refresh();
       },
     });
+    host.querySelector('#home-book')!.addEventListener('click', () => showBook(deps.economy));
+    host.querySelector('#sort-catch')!.addEventListener('click', () => {
+      if (deps.economy.hold.length) sortCatch(deps.economy, (ids, store) => {
+        if (store) deps.onStore(ids);
+        else deps.onSell(ids);
+        this.refresh();
+      });
+      else deps.hud.toast('冰舱还是空的');
+    });
+    host.querySelector('#lure-sort')!.addEventListener('change', () => this.renderTackle());
     this.achv = new Achievements({ host, economy: deps.economy });
 
     (host.querySelector('#home-start') as HTMLButtonElement).addEventListener('click', () => {
@@ -208,10 +222,16 @@ export class Screens {
       if (now - this.resetArmed > 2600) {
         this.resetArmed = now;
         btn.textContent = '再点一次确认';
+        window.setTimeout(() => {
+          if (this.resetArmed === now) {
+            this.resetArmed = -Infinity;
+            btn.textContent = '清档';
+          }
+        }, 2600);
         return;
       }
       try {
-        for (const k of ['abu-boat-save-v4', 'abu-boat-save-v3', 'abu-boat-save-v1', 'abu-boat-lure-v1']) {
+        for (const k of ['abu-boat-save-v4-backup', 'abu-boat-save-v4', 'abu-boat-save-v3', 'abu-boat-save-v1', 'abu-boat-lure-v1']) {
           localStorage.removeItem(k);
         }
       } catch {
@@ -224,6 +244,7 @@ export class Screens {
     (host.querySelector('#port-home') as HTMLButtonElement).addEventListener('click', () => this.showHome());
     (host.querySelector('#port-sell') as HTMLButtonElement).addEventListener('click', () => {
       if (!deps.economy.hold.length) return;
+      if (deps.economy.hold.some(f => ['珍稀','传说'].includes(f.rarity)) && !confirm('冰舱含珍稀或传说鱼，确定整舱出售？')) return;
       deps.onSell();
       this.refresh();
     });
@@ -348,6 +369,8 @@ export class Screens {
   }
 
   showHome() {
+    this.resetArmed = -Infinity;
+    this.el.querySelector('#home-reset')!.textContent = '清档';
     this.mode = 'home';
     this.setOpen(true);
     this.home.hidden = false;
@@ -546,13 +569,18 @@ export class Screens {
     }
     q('#slot-strip').innerHTML = slots.join('');
     q('#tackle-count').textContent = `饵盒 ${eco.ownedLures.length}/${eco.boxCap} · 装备 ${eco.equipped.length}/${EQUIP_MAX}`;
-    const owned = LURES.filter((l) => eco.ownsLure(l.id));
+    const sort = (q('#lure-sort') as HTMLSelectElement).selectedIndex;
+    const owned = LURES.filter(l => eco.ownsLure(l.id) && (sort !== 1 || eco.equipped.includes(l.id)));
+    if (sort >= 2) {
+      const key = (['waitMul','bigFishMul','rareMul','biteWindowMul'] as const)[sort - 2];
+      owned.sort((a,b) => (a[key] - b[key]) * (sort === 2 ? 1 : -1));
+    }
     q('#lure-grid').innerHTML = owned
       .map((l) => {
         const on = eco.equipped.includes(l.id);
         return `<li><button class="grid-lure ${on ? 'on' : ''}" data-equip="${l.id}">
           <span class="lure-chip" style="background:${l.color}"></span>
-          <b>${l.name}</b><i>${l.tier} · 口 ${(1 / l.waitMul).toFixed(1)}× · 大物 ${l.bigFishMul.toFixed(1)}×</i>
+          <b>${l.name}</b><i>${l.tier} · ${sort === 4 ? "稀有 " + l.rareMul.toFixed(2) : sort === 5 ? "窗口 " + l.biteWindowMul.toFixed(2) : "口 " + (1/l.waitMul).toFixed(1)}× · 大物 ${l.bigFishMul.toFixed(1)}×</i>
         </button></li>`;
       })
       .join('');

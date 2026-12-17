@@ -45,7 +45,6 @@ interface DeckHooks {
   inspectCooler: () => void;
 }
 
-const CRATE_NOTES = ['翻出一卷备用鱼线', '两枚铅坠还在，够用', '空筐，回头得补货', '摸到半包钩子，锈了两只'];
 
 export class DeckLife {
   private readonly raycaster = new THREE.Raycaster();
@@ -84,9 +83,13 @@ export class DeckLife {
   private lidTarget = 0;
   private pourT = 0;
   private crateT = 0;
+  private crateOpen = false;
+  private loose = false;
   private netT = 0;
   private ropeT = 0;
   private puddleT = 0;
+  private readonly sheet = new THREE.Mesh(new THREE.PlaneGeometry(1,1,1,10),
+    new THREE.MeshBasicMaterial({color:0x9be9ff,transparent:true,opacity:0.56,side:THREE.DoubleSide,depthWrite:false}));
   /** 换饵的弹跳量：1 之后按指数回落，只用来做"盒子被翻了一下" */
   private swapT = 0;
 
@@ -177,6 +180,9 @@ export class DeckLife {
     this.splash.rotation.x = -Math.PI / 2;
     this.splash.renderOrder = 3;
     this.boat.add(this.splash);
+    this.sheet.frustumCulled=false;
+    this.sheet.visible=false;
+    this.boat.add(this.sheet);
 
     // 倒水：一把水滴，不是一个水柱。
     //
@@ -353,10 +359,36 @@ export class DeckLife {
   private activate(it: DeckItem) {
     const { hud, sfx, game } = this.hooks;
 
+    if (it.id === 'radio') {
+      const n = sfx.radio();
+      it.root.userData.on = n > 0;
+      hud.toast(['收音机已关闭','FM 86.2 · 岛屿慢调','FM 99.5 · 夏日航线'][n]);
+      return;
+    }
+    if (it.id === 'lamp') {
+      const mode = ((it.root.userData.mode ?? 0)+1)%3;
+      it.root.userData.mode = mode;
+      sfx.latch();
+      hud.toast(['船灯 · 自动','船灯 · 常亮','船灯 · 关闭'][mode]);
+      return;
+    }
+    if (it.id === 'soda') {
+      const juice=it.root.getObjectByName('juice')!;
+      const refill=juice.scale.y<0.25;
+      juice.scale.y=refill ? 1 : juice.scale.y-0.28;
+      juice.position.y=0.009+0.07*juice.scale.y;
+      it.root.userData.sip=1;
+      sfx.pour();
+      hud.toast(refill ? '换了一瓶冰汽水' : '喝了一口冰汽水');
+      return;
+    }
     if (it.id === 'rope') {
       this.ropeT = 1;
       sfx.rope();
-      hud.toast('把缆绳抖开，又盘了回去');
+      this.loose = !this.loose;
+      const end = it.parts.end as THREE.Object3D;
+      end.visible = this.loose;
+      hud.toast(this.loose ? '绳头已放出 · 再点收回' : '缆绳已盘好');
       return;
     }
 
@@ -385,15 +417,15 @@ export class DeckLife {
     }
 
     if (it.id === 'crate') {
-      this.crateT = 1;
+      this.crateOpen = !this.crateOpen;
       sfx.knock();
-      hud.toast(CRATE_NOTES[Math.floor(Math.random() * CRATE_NOTES.length)]);
+      hud.toast(this.crateOpen ? '备用浮子 · 再点合盖' : '浮子筐已合上');
       return;
     }
 
     if (it.id === 'bucket') {
       this.pourT = 1;
-      this.puddleT = 1;
+      this.puddleT = 0;
       sfx.pour();
       hud.toast('打了一桶海水，冲掉甲板上的鱼腥');
       return;
@@ -414,7 +446,7 @@ export class DeckLife {
     if (it.id === 'net') {
       this.netT = 1;
       sfx.cloth();
-      hud.toast('抖掉网里的水，顺手搭在舷墙上');
+      hud.toast('抄网里的水抖干了');
       return;
     }
 
@@ -450,7 +482,7 @@ export class DeckLife {
     // 计时器
     if (this.holdPour) this.pourT = 0.5;
     else this.pourT = Math.max(0, this.pourT - dt / 1.25);
-    this.crateT = Math.max(0, this.crateT - dt / 1.6);
+    this.crateT = THREE.MathUtils.damp(this.crateT, Number(this.crateOpen), 7, dt);
     this.netT = Math.max(0, this.netT - dt / 1.35);
     this.ropeT = Math.max(0, this.ropeT - dt / 1.0);
     this.puddleT = this.puddleT > 0 ? Math.min(6, this.puddleT + dt) : 0;
@@ -466,7 +498,7 @@ export class DeckLife {
   /** 器物自身动作：盖子、饵、网、绳 */
   private animateParts(t: number, dt: number) {
     const pourK = Math.sin(Math.PI * (1 - this.pourT)) * (this.pourT > 0 ? 1 : 0);
-    const crateK = Math.sin(Math.PI * (1 - this.crateT)) * (this.crateT > 0 ? 1 : 0);
+    const crateK = this.crateT;
     const netK = Math.sin(Math.PI * (1 - this.netT)) * (this.netT > 0 ? 1 : 0);
     const ropeK = Math.sin(Math.PI * (1 - this.ropeT)) * (this.ropeT > 0 ? 1 : 0);
 
@@ -476,6 +508,11 @@ export class DeckLife {
       e.rz = 0;
       e.y = 0;
 
+      if (it.id === 'soda' && it.root.userData.sip > 0) {
+        it.root.userData.sip=Math.max(0,it.root.userData.sip-dt);
+        e.y=0.19*Math.sin(Math.PI*it.root.userData.sip);
+        e.rz=-e.y*5;
+      }
       if (it.id === 'bucket' && pourK > 0) {
         // 提起来、向外歪，倒完自己回正
         e.rz = -0.52 * pourK;
@@ -496,8 +533,8 @@ export class DeckLife {
         const lid = it.parts.lid as THREE.Object3D | undefined;
         if (lid && !Array.isArray(lid) && crateK > 0) {
           const base = this.lidBase.get(lid);
-          lid.position.y = (base?.y ?? lid.position.y) + 0.105 * crateK;
-          lid.rotation.x = (base?.rx ?? 0) - 0.95 * crateK;
+          lid.position.y = (base?.y ?? lid.position.y);
+          lid.rotation.x = (base?.rx ?? 0) - 1.48 * crateK;
         } else if (lid && !Array.isArray(lid)) {
           const base = this.lidBase.get(lid);
           lid.position.y = base?.y ?? lid.position.y;
@@ -506,7 +543,7 @@ export class DeckLife {
       }
 
       if (it.id === 'net' && netK > 0) {
-        e.y = 0.10 * netK;
+        e.y = 0.23 * netK;
         e.rz = Math.sin(t * 26) * 0.09 * netK;
         e.rx = Math.sin(t * 19 + 1.0) * 0.05 * netK;
       }
@@ -573,7 +610,11 @@ export class DeckLife {
       it.root.rotation.x = it.baseRot.x + leanX + e.rx;
       it.root.rotation.z = it.baseRot.z + leanZ + e.rz + idle;
       // rotation.y 归位（某些动作不改 yaw，这里不做额外处理）
-      it.root.rotation.y = it.baseRot.y;
+      it.root.rotation.y = it.baseRot.y + (it.id === 'rope' ? (this.loose ? 1 : -1)*0.8*Math.sin(Math.PI*this.ropeT) : 0);
+      if (it.id === 'net') {
+        const bag = it.parts.bag as THREE.Mesh;
+        bag.scale.y = 1 + Math.sin(Math.PI*this.netT)*0.75;
+      }
       // 悬停时整件微微放大 1.8%：比发光便宜，也比发光更像"被拿起来了"
       const hs = 1 + st.hover * 0.018;
       it.root.scale.set(it.baseScale.x * hs, it.baseScale.y * hs, it.baseScale.z * hs);
@@ -646,7 +687,18 @@ export class DeckLife {
     const lipY = deckY + 0.05 * pourK + rimH * Math.cos(tilt) - rimR * Math.sin(tilt);
     const lipZ = bz;
 
-    if (pourK > 0.08) {
+    this.sheet.visible = pourK>0.42;
+    if (this.sheet.visible) {
+      const positions=this.sheet.geometry.attributes.position;
+      const duration=Math.sqrt(Math.max(0,2*(lipY-deckY)/9.8));
+      for(let i=0;i<positions.count;i++){
+        const u=Math.floor(i/2)/10;
+        const width=(0.028+u*0.056)*(pourK-0.42)*1.7;
+        positions.setXYZ(i,lipX+0.76*u*duration,lipY-4.9*u*u*duration*duration+0.004,lipZ+(i%2?1:-1)*width);
+      }
+      positions.needsUpdate=true;
+    }
+    if (pourK > 0.32) {
       this.spray.visible = true;
       // 出流速率：稀疏时读成"滴"，一桶水是**一片**
       this.spawnAcc += dt * 270 * pourK;
@@ -657,6 +709,11 @@ export class DeckLife {
       this.spawnAcc = 0;
     }
 
+    if (this.netT > 0.35 && this.netT < 0.77) {
+      const net = this.items.find(i => i.id === 'net')!;
+      this.spray.visible = true;
+      for (let i=0;i<2;i++) this.spawnDrop(net.root.position.x+Math.random()*0.24-0.12,net.root.position.y+0.03,net.root.position.z,0.05);
+    }
     // 积分：重力 + 空气阻力不要（水滴在 0.3m 的下落距离里几乎是纯重力）
     let any = false;
     for (let i = 0; i < this.drops.length; i++) {
@@ -667,18 +724,21 @@ export class DeckLife {
       d.p.addScaledVector(d.v, dt);
       // 落地：直接消失，留下一圈已画好的水环。
       // 不做反弹——小水滴撞在湿甲板上不会弹起来，弹起来反而像塑料珠
-      if (d.p.y <= deckY + 0.006) d.life = 0;
+      if (d.p.y <= deckY + 0.006) {
+        if (this.pourT > 0 && !this.puddleT) this.puddleT = 0.001;
+        d.life = 0;
+      }
       if (d.life > 0) { any = true; this.writeDrop(i, d); }
       else this.hideDrop(i);
     }
-    if (!any && pourK <= 0.08) this.spray.visible = false;
+    if (!any && pourK <= 0.32) this.spray.visible = false;
     this.spray.instanceMatrix.needsUpdate = true;
 
     // 溅开的水环：落在"水滴实际散开的中心"，不是桶边
-    if (pourK > 0.05) {
+    if (pourK > 0.05 && this.puddleT > 0) {
       const k = 1 - pourK;
       this.splash.visible = true;
-      this.splash.position.set(bx + 0.36 + 0.12 * (1 - pourK), deckY + 0.010, bz + 0.01);
+      this.splash.position.set(lipX + 0.135, deckY + 0.010, bz + 0.01);
       this.splash.scale.set(0.42 + k * 0.34, 0.40 + k * 0.32, 1);
       (this.splash.material as THREE.MeshBasicMaterial).opacity = 0.42 * pourK;
     } else {
@@ -692,7 +752,7 @@ export class DeckLife {
     pm.opacity = wet * 0.34;
     this.puddle.visible = wet > 0.01;
     if (this.puddle.visible) {
-      this.puddle.position.set(bx + 0.26, LAYOUT.deckY + 0.007, bz + 0.10);
+      this.puddle.position.set(bx + 0.43, LAYOUT.deckY + 0.007, bz + 0.10);
       const s = 0.36 + Math.min(1, this.puddleT * 2.0) * 0.34;
       this.puddle.scale.set(s * 1.7, s, 1);
     }

@@ -41,7 +41,7 @@ export class Inspect {
     if (this.active) return;
     this.active = true;
     this.root = root;
-    this.sig = '';
+    this.sig = 'opening';
     if (this.display.parent !== root) root.add(this.display);
     this.rebuild();
     this.deps.hud.setInspect(this.caption());
@@ -79,8 +79,8 @@ export class Inspect {
         m.geometry?.dispose();
         const mat = m.material as THREE.Material | THREE.Material[] | undefined;
         const drop = (x: THREE.Material) => {
-          const std = x as THREE.MeshStandardMaterial;
-          std.map?.dispose();
+
+          // 鱼皮贴图由图鉴、冰舱和上鱼动画共用。
           x.dispose();
         };
         if (Array.isArray(mat)) mat.forEach(drop);
@@ -93,6 +93,7 @@ export class Inspect {
   private rebuild() {
     this.buildCooler();
     this.display.visible = true;
+
   }
 
   private buildCooler() {
@@ -107,21 +108,21 @@ export class Inspect {
       transparent: true,
       opacity: 0.86,
     });
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 28; i++) {
       const s = 0.026 + (i % 3) * 0.011;
       const ice = new THREE.Mesh(new THREE.BoxGeometry(s, s * 0.9, s * 0.82), iceMat);
       ice.position.set(
         -0.19 + ((i * 37) % 100) / 100 * 0.38,
-        0.082 + (i % 4) * 0.009,
+        0.082 + (i % 4) * 0.009 + (i%3===0 ? Math.max(0,Math.ceil(hold.length/4)-1)*0.044 : 0),
         -0.12 + ((i * 53) % 100) / 100 * 0.24,
       );
       ice.rotation.set((i % 5) * 0.5 - 0.5, (i % 7) * 0.9, (i % 3) * 0.4 - 0.4);
+      ice.userData.rest = ice.position.x;
       this.display.add(ice);
     }
 
-    /* 4 条 2×2：内腔只放得下 4 条 19cm，多了就穿壁。
-     * 每条按自己的鱼种取底图 + 体色，冰舱里一眼能认出"红笛鲷 / 金枪" */
-    const count = Math.min(4, hold.length);
+    // 每层放四条，最多三层。
+    const count = Math.min(12, hold.length);
     for (let i = 0; i < count; i++) {
       const f = hold[i];
       const sp = speciesById(f.id);
@@ -130,7 +131,7 @@ export class Inspect {
       const art = f.base ?? sp?.art ?? 'round-scad-0';
       const tint = sp?.color ?? f.color;
       const fish = createFish({
-        length: 0.19,
+        length: 0.145 + Math.min(0.02, f.mass * 0.002),
         girth: 0.078,
         width: 0.031,
         color: tint,
@@ -143,9 +144,9 @@ export class Inspect {
         tint,
       });
       const cx = i % 2;
-      const row = i < 2 ? 0 : 1;
-      fish.position.set(-0.093 + cx * 0.186, 0.086, -0.066 + row * 0.132);
-      const flip = i % 2 ? Math.PI : 0;
+      const row = Math.floor(i/2)%2;
+      fish.position.set(-0.093 + cx * 0.186, 0.102 + Math.floor(i/4)*0.044, -0.066 + row * 0.132 + Math.floor(i/4)*0.009);
+      const flip = (i + Math.floor(i/4)) % 2 ? Math.PI : 0;
       fish.rotation.set(-Math.PI * 0.48, flip + (i % 3) * 0.10 - 0.10, 0);
       this.display.add(fish);
     }
@@ -171,6 +172,9 @@ export class Inspect {
     if (!this.root) return false;
     this.display.visible = true;
 
+    this.display.children.forEach((obj,i) => {
+      if (obj.userData.rest !== undefined) obj.position.x = obj.userData.rest + Math.sin(this.t*1.6+i)*0.004;
+    });
     const p = this.root.position;
     this.eyeLocal.set(p.x - 0.03, p.y + 1.02, p.z + 0.56 + Math.sin(this.t * 0.6) * 0.012);
     this.lookLocal.set(p.x, p.y + 0.03, p.z - 0.02);

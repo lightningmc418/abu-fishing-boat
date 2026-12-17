@@ -37,6 +37,7 @@ export interface StoredFish {
   grade: string;
   /** 已经做成标本（标本在 shelf 上占一格） */
   spec?: boolean;
+  locked?: boolean;
 }
 
 export interface Stats {
@@ -47,6 +48,7 @@ export interface Stats {
   bestMass: number;
   bestName: string;
   speciesCaught: string[];
+  records: Record<string, {count:number; mass:number; length:number}>;
   nightCatches: number;
   rainCatches: number;
   daysAtSea: number;
@@ -113,6 +115,7 @@ export class Economy {
     bestMass: 0,
     bestName: '',
     speciesCaught: [],
+    records: {},
     nightCatches: 0,
     rainCatches: 0,
     daysAtSea: 0,
@@ -230,6 +233,10 @@ export class Economy {
     if (room) this.hold.push(fish);
     const first = !this.stats.speciesCaught.includes(sp.id);
     if (first) this.stats.speciesCaught.push(sp.id);
+    const record = this.stats.records[sp.id] ??= { count: 0, mass: 0, length: 0 };
+    record.count++;
+    record.mass = Math.max(record.mass, info.mass);
+    record.length = Math.max(record.length, info.lenCm);
     this.stats.catches += 1;
     if (info.mass > this.stats.bestMass) {
       this.stats.bestMass = info.mass;
@@ -259,7 +266,7 @@ export class Economy {
     while (this.fishLog.length > this.logCap) {
       let idx = -1;
       for (let i = this.fishLog.length - 1; i >= 0; i--) {
-        if (!this.fishLog[i].spec) {
+        if (!this.fishLog[i].spec && !this.fishLog[i].locked) {
           idx = i;
           break;
         }
@@ -270,18 +277,20 @@ export class Economy {
   }
 
   /** 冰舱 → 仓库（不换钱）。装不下的留在冰舱里 */
-  storeAll(): { moved: number; left: number; value: number } {
+  storeAll(ids?: Set<number>): { moved: number; left: number; value: number } {
     let moved = 0;
     let value = 0;
     while (this.hold.length && this.fishLog.length < this.logCap) {
-      const f = this.hold.shift()!;
+      const index = ids ? this.hold.findIndex(f => ids.has(f.uid)) : 0;
+      if (index < 0) break;
+      const [f] = this.hold.splice(index, 1);
       // unshift + 逐条前移 = 存进去的顺序仍然是"最新在上"
       this.fishLog.unshift(f);
       value += f.value;
       moved++;
     }
     if (moved) this.save();
-    return { moved, left: this.hold.length, value };
+    return { moved, left: this.hold.filter(f => !ids || ids.has(f.uid)).length, value };
   }
 
   /** 仓库里还能不能再存 */
@@ -299,7 +308,7 @@ export class Economy {
     let total = 0;
     let count = 0;
     for (const f of this.fishLog) {
-      if (want.has(f.uid) && !f.spec) {
+      if (want.has(f.uid) && !f.spec && !f.locked) {
         total += f.value;
         count++;
       } else {
@@ -316,15 +325,16 @@ export class Economy {
 
   /** 一键出售：仓库里所有没做标本的鱼 */
   sellAllStored(): { total: number; count: number } {
-    return this.sellStored(this.fishLog.filter((f) => !f.spec).map((f) => f.uid));
+    return this.sellStored(this.fishLog.filter((f) => !f.spec && !f.locked).map((f) => f.uid));
   }
 
-  sellAll(): { total: number; count: number } {
-    const total = this.holdValue;
-    const count = this.hold.length;
+  sellAll(ids?: Set<number>): { total: number; count: number } {
+    const sold = this.hold.filter(f => !ids || ids.has(f.uid));
+    const total = sold.reduce((sum, f) => sum + f.value, 0);
+    const count = sold.length;
     this.money += total;
     this.stats.soldValue += total;
-    this.hold = [];
+    this.hold = this.hold.filter(f => !sold.includes(f));
     this.save();
     return { total, count };
   }
@@ -384,8 +394,15 @@ export class Economy {
     return true;
   }
 
+  private warned = false;
   save() {
     try {
+      const previous = localStorage.getItem(SAVE_KEY);
+      if (previous) {
+        try {
+          if (JSON.parse(previous)?.v === 4) localStorage.setItem(SAVE_KEY + '-backup', previous);
+        } catch { /* 备份空间不足时仍尝试主存档 */ }
+      }
       localStorage.setItem(
         SAVE_KEY,
         JSON.stringify({
@@ -404,14 +421,19 @@ export class Economy {
         }),
       );
     } catch {
-      /* 隐私模式忽略 */
+      if (!this.warned) window.dispatchEvent(new Event('abu-save-error'));
+      this.warned = true;
     }
   }
 
   load() {
     const valid = (id: string) => !!lureById(id);
     try {
-      const raw = localStorage.getItem(SAVE_KEY) ?? OLD_KEYS.map((k) => localStorage.getItem(k)).find((v) => !!v) ?? null;
+      let raw = localStorage.getItem(SAVE_KEY);
+      try {
+        if (!raw || !Array.isArray(JSON.parse(raw)?.hold)) raw = null;
+      } catch { raw = null; }
+      raw ??= localStorage.getItem(SAVE_KEY + '-backup') ?? OLD_KEYS.map((k) => localStorage.getItem(k)).find((v) => !!v) ?? null;
       if (!raw) return;
       const d = JSON.parse(raw) as Partial<{
         money: number;
@@ -441,6 +463,7 @@ export class Economy {
         ? [...new Set(d.achievements.map((id) => (id === 'sp120' ? 'sp60' : id)).filter((id) => achvIds.has(id)))]
         : [];
       this.stats = { ...this.stats, ...(d.stats ?? {}) };
+      this.stats.records ??= {};
       if (!Array.isArray(this.stats.speciesCaught)) this.stats.speciesCaught = [];
 
       /* 鱼种表已换成 60 种真实鱼（id 是拉丁名 key）。旧存档里的 `f{科}-{序}`

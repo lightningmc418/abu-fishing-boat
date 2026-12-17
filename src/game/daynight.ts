@@ -27,18 +27,18 @@ interface Key {
 }
 
 const KEYS: Key[] = [
-  { h: 0.0, top: 0x050b1e, mid: 0x0c1730, hor: 0x1d3350, sun: 0xaec6ea, sunI: 0.20, haze: 0.22, env: 0.07, near: 0x101d2c, far: 0x223448, shallow: 0x1b3a44 },
+  { h: 0.0, top: 0x060645, mid: 0x141572, hor: 0x615ec6, sun: 0xaec6ea, sunI: 0.20, haze: 0.22, env: 0.07, near: 0x07588b, far: 0x10165f, shallow: 0x147eaa },
   { h: 4.6, top: 0x0a1530, mid: 0x162a4c, hor: 0x3c4f6a, sun: 0xb9cbe6, sunI: 0.26, haze: 0.28, env: 0.09, near: 0x1a2a3a, far: 0x35485c, shallow: 0x24444c },
   { h: 5.8, top: 0x2a3f74, mid: 0x6c7fa8, hor: 0xc8a894, sun: 0xffb98a, sunI: 0.62, haze: 0.82, env: 0.22, near: 0x53657a, far: 0x8b95a2, shallow: 0x6f8b8e },
   { h: 6.9, top: 0x33538f, mid: 0x93aed3, hor: 0xf0cfb4, sun: 0xffd3a6, sunI: 1.02, haze: 1.55, env: 0.34, near: 0x8aa5b6, far: 0xbcc9cd, shallow: 0x9fbcb4 },
-  { h: 8.6, top: 0x27489c, mid: 0x91b5e6, hor: 0xd6eef4, sun: 0xfff6ea, sunI: 1.22, haze: 1.86, env: 0.40, near: 0x8dbcd6, far: 0xa5cfe2, shallow: 0xb7e2da },
-  { h: 12.0, top: 0x24439c, mid: 0x8fb4e8, hor: 0xcfeff7, sun: 0xfffdfa, sunI: 1.30, haze: 1.98, env: 0.44, near: 0x8dbcd6, far: 0xa5cfe2, shallow: 0xb7e2da },
+  { h: 8.6, top: 0x27489c, mid: 0x3566d5, hor: 0xd6eef4, sun: 0xfff6ea, sunI: 1.22, haze: 1.86, env: 0.40, near: 0x38b2d4, far: 0x2362b2, shallow: 0xb7e2da },
+  { h: 12.0, top: 0x24439c, mid: 0x3566d5, hor: 0xcfeff7, sun: 0xfffdfa, sunI: 1.30, haze: 1.98, env: 0.44, near: 0x38b2d4, far: 0x2362b2, shallow: 0xb7e2da },
   { h: 16.2, top: 0x2b4a96, mid: 0x9db6dd, hor: 0xdcE7e2, sun: 0xfff0dc, sunI: 1.18, haze: 1.80, env: 0.40, near: 0x8fb6c8, far: 0xb2c8cc, shallow: 0xaed3c6 },
   { h: 17.9, top: 0x3b4a86, mid: 0x9b9cbe, hor: 0xf2b183, sun: 0xffb072, sunI: 0.98, haze: 1.25, env: 0.32, near: 0x93959f, far: 0xc4ac9c, shallow: 0x9fa48e },
   { h: 18.9, top: 0x2c3368, mid: 0x6b6f9c, hor: 0xd07a6a, sun: 0xff8158, sunI: 0.60, haze: 0.78, env: 0.22, near: 0x6b6c7c, far: 0x9a8382, shallow: 0x7a7168 },
   { h: 20.2, top: 0x111a3c, mid: 0x263358, hor: 0x4b4a6b, sun: 0x9fb0cf, sunI: 0.28, haze: 0.30, env: 0.10, near: 0x23283a, far: 0x3d4056, shallow: 0x2e3a42 },
-  { h: 22.5, top: 0x060d22, mid: 0x0e1a36, hor: 0x223755, sun: 0xaec6ea, sunI: 0.20, haze: 0.22, env: 0.07, near: 0x101d2c, far: 0x223448, shallow: 0x1b3a44 },
-  { h: 24.0, top: 0x050b1e, mid: 0x0c1730, hor: 0x1d3350, sun: 0xaec6ea, sunI: 0.20, haze: 0.22, env: 0.07, near: 0x101d2c, far: 0x223448, shallow: 0x1b3a44 },
+  { h: 22.5, top: 0x090744, mid: 0x151a76, hor: 0x5f60bd, sun: 0xaec6ea, sunI: 0.20, haze: 0.22, env: 0.07, near: 0x07588b, far: 0x10165f, shallow: 0x147eaa },
+  { h: 24.0, top: 0x060645, mid: 0x141572, hor: 0x615ec6, sun: 0xaec6ea, sunI: 0.20, haze: 0.22, env: 0.07, near: 0x07588b, far: 0x10165f, shallow: 0x147eaa },
 ];
 
 export interface Look {
