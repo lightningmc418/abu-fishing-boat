@@ -1,0 +1,293 @@
+
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+button,select {
+  font:inherit; font-size:14px; color:#074575; cursor:pointer;
+  border-radius:4px; border:1px solid #82b9d8; padding:6px 12px;
+  background: #f6fbfa;
+}
+button:disabled { opacity:.52; cursor:default }
+button:enabled:hover { filter:brightness(1.07); border-color:#0ac }
+button:focus-visible { outline:3px solid #ffd565; outline-offset:2px }
+.window, #hud .window {
+  border:1px solid #e9ffff; border-radius:6px; color:#153c5f;
+  background:#edf6f7; overflow:hidden;
+  box-shadow:0 10px 32px #002d5666; font-size:14px;
+}
+.window-body { padding:14px; min-height:0 }
+.title-bar,.status-bar { display:flex; align-items:center; gap:8px; padding:8px 14px }
+.status-bar-field { margin:0 }
+.title-bar { justify-content:space-between; color:#12345b; font-weight:bold; letter-spacing:.12em; border-bottom:1px solid #9cbdc9; background:#ffffff70 }
+.title-bar-controls button { padding:0; background:none; border:none; width:44px; height:26px; font-size:19px }
+.title-bar-controls button:empty::before { content:'返回'; font-size:13px; letter-spacing:0 }
+.title-bar-controls button[aria-label=Minimize]::before { content:'−' }
+#preferences label { display:block; margin-bottom:12px }
+#preferences { max-width:min(360px,94vw) }
+#preferences #home-reset { color:#a03636 }
+
+
+/* Title screen */
+#screens:has(#home-win:not([hidden])) {
+  backdrop-filter:none; background:linear-gradient(100deg,#002d69ae,transparent 76%);
+}
+#home-win { margin:auto auto auto 7vw; width:min(340px,100%); color:white }
+.harbor-brand { display:flex; align-items:center; gap:10px; filter:drop-shadow(0 3px 1px #003468) }
+.harbor-brand svg { width:21%; flex:none }
+.harbor-brand h1 { font:bold italic 48px/1.2 "Microsoft YaHei",sans-serif; margin:0; white-space:nowrap }
+.harbor-brand span { font:bold 12px Arial; letter-spacing:.26em; color:#baffff }
+#home-clock,.sail-tools button {
+  color:white; background:#002b50cf; border:1px solid #bdefff80;
+  border-radius:22px; padding:8px 15px; font-size:14px;
+  box-shadow:0 2px 6px #00265533; font-variant-numeric:tabular-nums;
+}
+#home-clock { width:fit-content; margin:16px 0 24px }
+.sail-menu { display:grid; gap:10px }
+.sail-menu button {
+  display:flex; align-items:center; justify-content:space-between;
+  border:2px solid white; padding:0 24px; height:50px; border-radius:32px;
+  font-size:19px; font-weight:700; color:#0c477c;
+  background:linear-gradient(white,#effaff 48%,#c3e9ff 52%,#ebfcff);
+  box-shadow:0 4px 0 #07508e,0 6px 12px #00397261;
+}
+.sail-menu small { font:bold 14px Arial; color:#276798 }
+.sail-menu #home-start {
+  height:60px; color:white; font-size:24px; letter-spacing:.18em; text-shadow:0 2px #005990;
+  background:linear-gradient(#52e9ff,#05addf 48%,#0083cd 51%,#00b9eb);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .sail-menu button { transition:transform .15s }
+  .sail-menu button:is(:hover,:focus-visible) { transform:translateX(6px) }
+}
+.sail-tools { display:flex; gap:6px; margin-top:21px }
+#screens:has(:is(.wh-win,.achv-win,.about-win):not([hidden])) #home-win { visibility:hidden }
+@media(max-width:600px),(orientation:portrait) {
+  #home-win { margin:auto; width:min(270px,92vw); padding-top:44px }
+  .harbor-brand h1 { font-size:min(37px,12vw) }
+  .harbor-brand span { font-size:10px }
+  .sail-menu button { height:41px; font-size:16px; padding:0 18px }
+  .sail-menu #home-start { height:47px; font-size:20px }
+  .sail-tools button { padding:7px 12px; font-size:13px }
+}
+@media(max-height:510px) {
+  .harbor-brand h1 { font-size:30px }
+  .harbor-brand svg { width:48px }
+  #home-clock,.sail-tools { margin:8px 0 }
+  .sail-menu button,.sail-menu #home-start { height:36px; font-size:17px }
+  .sail-menu { gap:7px }
+}
+
+/* At sea */
+.sea-head,#hud #hud-lure,#hud #help-open,#sea-actions button,#hud #hold-tab,#cast-guide {
+  color:white; font-size:14px; font-weight:600; background:none;
+  border:0; box-shadow:none; text-shadow:0 1px 3px #002449,0 0 5px #002449,1px 1px 1px #073459;
+}
+#hud-main::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(#03284b59,transparent 16%,transparent 81%,#03284b80);
+}
+.sea-head { font-family:Consolas,monospace; padding:6px }
+#hud #help-open { font-size:25px; padding:0 10px }
+#hud #hold-tab::before { content:'▤'; margin-right:6px; color:#acf6ff }
+#hud #hold-tab.full { color:#ffd36a }
+#sea-actions button { background:#12345b88; border-radius:4px; border-bottom:1px solid #ace4f3 }
+#hud[data-phase=waiting] :is(#hud-lure,#sea-actions,#hold-tab) { opacity:.68 }
+#cast-guide { padding:7px 14px; background:#12345b99; border-radius:4px; text-align:center }
+#hud #hud-main { position:static; width:auto }
+.sea-head,#hud #help-open,#hud #hud-lure,#sea-actions,#cast-guide { position:absolute }
+.sea-head { left:14px; top:14px }
+#hud #help-open { top:14px; right:14px; pointer-events:auto; font-weight:bold }
+#hud #hud-lure { bottom:14px; left:14px; margin:0; max-width:50vw }
+#sea-actions { bottom:14px; right:14px; display:flex; gap:6px; pointer-events:auto }
+#hud #hold-tab,#hud #hud-hold { bottom:66px; right:14px }
+#hud #hud-hold { max-height:calc(100% - 80px); overflow:auto }
+#hud #hold-tab b,#hud #hud-clock { color:white }
+
+#hud:is(.modal,.inspect) #sea-actions,#hud:not(.show-fps) #hud-fps { display:none }
+#cast-guide { bottom:18px; left:50%; transform:translateX(-50%); width:max-content; max-width:92vw }
+#hud #hud-prompt { margin:0; color:white; text-align:center }
+#hud:not(.modal)[data-phase=idle] #cast-guide { animation:fade-guide .6s 5s forwards }
+@keyframes fade-guide { to { opacity:0 } }
+#hud[data-phase=landed] #cast-guide { display:none }
+#cast-guide .hud-label { color:white }
+.hud-row { min-width:min(260px,78vw) }
+[role=progressbar] { height:7px; background:#092d47; border-radius:10px; overflow:hidden }
+[role=progressbar]>div { height:100%; background:#4be8fb }
+#hud #hud-catch[data-rarity=传说] .title-bar { background:#a65509 }
+#hud #hud-catch[data-rarity=珍稀] .title-bar { background:#754bb2 }
+#hud #hud-catch[data-rarity=稀有] .title-bar { background:#007d8b }
+@media(max-width:850px) { #cast-guide { bottom:116px } }
+
+#hud:is(.modal,.inspect) #hud-main,#hud.inspect #hold-tab { display:none }
+#hud.show-fps #hud-fps { display:inline; margin-left:10px }
+#hud #hud-toast { top:68px; bottom:auto; width:max-content; max-width:90vw; border-radius:20px }
+#hud #hud-help { max-height:90dvh; max-width:94vw; overflow:auto; transform:translate(-50%,-50%) }
+#sea-actions #hold-auto.on { background:#00735f; border-color:#92ffda }
+#hud #hold-tab,#sea-actions button,#hud #help-open { min-height:40px }
+@media(max-width:370px) {
+  #hud #hud-lure { max-width:41vw; padding:7px; font-size:12px }
+
+}
+
+/* Field notes */
+.boat-book:has(.book-list) .window,#hud .achv-win,#hud #hud-catch { background:#f7f5e9; color:#12345b }
+.boat-book article { background:#fffdf5; border:1px solid #cecbb9 }
+.boat-book .book-list button { background:#fffcf2; border:1px solid #d5d1bd; height:88px }
+.book-list small { display:block; text-align:left; font:11px monospace; color:#516d7b }
+#hud .achv-row { border:1px dashed #99acae; background:#fffdf680; padding:10px }
+#hud .achv-row.got { background:#fff3ce; border-color:#c59344 }
+.achv-row.got .achv-head::before { content:'★'; color:#af6823 }
+#hud .wh-win { background:#e0eef0 }
+#hud .screen-port .title-bar { background:#12345b; color:white }
+#hud #preferences .window { background:#102e4bf5; color:white; text-align:left; text-shadow:none }
+#hud #preferences .window-body { background:transparent; color:white }
+#preferences .title-bar,#preferences .title-bar button { color:white; background:none }
+#hud #hud-catch { max-height:80dvh; overflow:auto; animation:arrival .25s ease-out }
+#hud-catch .title-bar { background:#12345b; color:white }
+#hud-catch .title-bar button { color:white }
+#hud-catch .catch-head { flex-direction:column; text-align:center }
+#hud-catch #catch-chip { width:170px; height:85px; background-color:transparent; border:none; box-shadow:none }
+#hud-catch .catch-name { font-size:18px; letter-spacing:.08em }
+#hud-catch .catch-traits { padding:6px; border-block:1px solid #d8d4bf }
+.catch-traits summary { cursor:pointer; text-align:center; font-size:13px }
+#hud-catch #catch-ok { color:white; background:#176492; border:none }
+#hud-catch:not([data-badge=""]) .title-bar-text { color:#fff0a5; animation:arrival .6s ease-out }
+#hud-catch:is([data-rarity=稀有],[data-rarity=珍稀],[data-rarity=传说]) .catch-head {
+  background:radial-gradient(ellipse,#ffde8870,transparent 70%); animation:glint .9s ease-out;
+}
+@keyframes glint { from { filter:brightness(1.7) } }
+@keyframes arrival { from { opacity:0; translate:0 8px } }
+@media(prefers-reduced-motion:reduce) { #hud #hud-catch { animation:none } }
+
+#hud .title-bar-controls button { width:44px; min-height:30px; padding:0 }
+#hud .wh-shelf-grid { padding:8px; background:#bbd7dd; border:1px solid #82aebc }
+#hud .wh-slot { border-radius:2px; background:#e8f4f4; box-shadow:inset 0 3px 6px #23506f24 }
+#hud .wh-shelf-board { background:#517690 }
+#hud .achv-row.got .achv-head::before {
+  display:grid; place-items:center; width:23px; height:23px;
+  border:3px double #ba8939; border-radius:50%; transform:rotate(-15deg);
+}
+#hud .screen-port h4 { border-bottom:1px solid #aac9d3; padding-bottom:4px }
+#hud #hud-help .window-body { background:#f8f6eb }
+#hud #hud-help svg { display:block; width:100%; max-height:50px }
+#hud #hud-catch .window-body { background:#faf9ef }
+#hud #hud-catch.dock { max-height:calc(100dvh - 92px) }
+
+/* Harbor windows */
+#home-mute {
+  position:fixed; right:16px; top:14px; padding:7px 13px;
+  color:white; background:#0d375c99; border:1px solid #ffffff8a; border-radius:30px;
+}
+#home-mute::before { content:'♫'; margin-right:6px }
+#home-mute[aria-pressed=true]::before { content:'×' }
+#screens:has(:is(.wh-win,.achv-win):not([hidden])) #port-win,
+#screens:has(#wh-detail:not([hidden])) #warehouse-win { visibility:hidden }
+#hud :is(#screens,#hud-help,#hud-hold,#hud-catch) .window,
+#hud :is(#hud-help,#hud-hold,#hud-catch),dialog.boat-book .window {
+  border-radius:20px; border:1px solid #ffffffdf;
+  background:linear-gradient(150deg,#e0f7ffdd,#a5d9f4af);
+  backdrop-filter:blur(16px) saturate(135%);
+  box-shadow:inset 0 1px 3px white,0 12px 35px #05345c42;
+  color:#103e60;
+}
+#screens :is(#port-win,#warehouse-win) { width:min(570px,96vw); max-height:94dvh }
+#screens :is(.port-grid,.wh-grid) { display:block }
+#hud :is(#screens,#hud-help,#hud-hold) .window-body,
+dialog.boat-book .window-body {
+  margin:0 9px 9px; padding:14px; background:#f7fcffdf;
+  border:1px solid #fff; border-radius:14px; color:#143e5b;
+}
+#hud #screens .window .title-bar,dialog.boat-book .title-bar,#hud #hud-help .title-bar {
+  background:transparent; color:#113f64; font-size:17px; min-height:56px;
+  border:none; position:relative; text-shadow:0 1px white; letter-spacing:.04em;
+}
+#hud #screens :is(#port-win,#warehouse-win,#achv-win) .title-bar::before,
+dialog.boat-book:has(.book-list) .title-bar::before {
+  content:''; position:absolute; bottom:0; right:24%; width:31%; height:100%;
+  background:url('/harbor.svg') center bottom/contain no-repeat; pointer-events:none;
+}
+#hud .harbor-tabs { display:flex; gap:6px; padding:8px 10px 12px }
+.harbor-tabs button { flex:1; white-space:nowrap }
+#hud :is(#screens,#hud-help,#hud-hold,#hud-catch) .window button,
+#hud :is(#hud-help,#hud-hold,#hud-catch) button,dialog.boat-book button {
+  color:#104974; font:bold 13px "Microsoft YaHei",sans-serif;
+  border-radius:24px; border:1px solid #ffffff; min-height:32px; padding:5px 12px;
+  background:linear-gradient(#fff,#eefaff 48%,#bee7fb 51%,#edfbff);
+  box-shadow:0 1px 2px #15587c66,inset 0 0 0 1px #63afd240;
+  text-shadow:0 1px white; width:auto;
+}
+#hud #screens .window :is(button[aria-pressed=true],button.on,#port-close,#port-sell,#wh-sell-sel),
+#hud #hud-catch #catch-ok,dialog.boat-book button[aria-pressed=true] {
+  background:linear-gradient(#57e5fb,#06addb 48%,#0183c4 51%,#0ab3dc);
+  color:white; text-shadow:0 1px 2px #03537e; box-shadow:0 2px 0 #156c9d;
+}
+#hud #screens .window button:disabled { opacity:.55; box-shadow:none; cursor:default }
+#hud #screens .window .status-bar { padding:2px 12px 11px; flex-wrap:wrap; gap:6px; font-size:13px }
+#port-home { margin-left:auto }
+#hud #screens .window :is(h4,.port-sum,.shop-line) { font-size:14px; margin:5px 0 9px }
+#hud #screens .window :is(.port-hold,.wh-list,.shop-pane) {
+  max-height:39dvh; border:none; border-radius:10px; background:#fff9; font-size:14px;
+}
+#hud #screens .window :is(.port-hold,.wh-list,.port-market,.lure-shop) li { padding:8px 6px; font-size:13px }
+#hud #screens .window .level-box { margin-top:14px; padding:12px; border-radius:12px }
+#hud #screens .window .port-actions { display:flex; gap:8px }
+#hud #screens .window .port-wide { flex:1; min-height:38px }
+#hud #screens .window .shop-tabs button { flex:1 }
+#hud #screens .window .title-bar-controls { margin:0; align-self:center }
+#hud #screens .window .title-bar-controls button { color:#104974 }
+#hud #screens #preferences .window-body { text-shadow:none; color:#103e60 }
+#hud #screens #preferences #home-reset { color:#ad382a }
+dialog.boat-book .book-list button { border-radius:10px; background:#fffdfa; padding:4px }
+#hud #hud-catch .window-body { border-radius:14px; margin:7px; background:#fffffff0 }
+#hud.modal:not(:has(#home-win:not([hidden]))) #hud-toast.show { opacity:1; z-index:12; top:8px }
+#award {
+  position:fixed; z-index:50; top:7vh; left:50%; transform:translateX(-50%); pointer-events:none;
+  display:flex; align-items:center; gap:14px; padding:10px 30px 10px 14px;
+  border-radius:40px; border:1px solid #fff; color:#ffe697;
+  font:bold 12px/1.4 "Microsoft YaHei",sans-serif; white-space:nowrap;
+  background:linear-gradient(120deg,#094679ee,#078ebdda); backdrop-filter:blur(10px);
+  box-shadow:0 6px 18px #002c5866; animation:award-in 3.1s both;
+}
+#award strong { display:block; color:white; font-size:17px }
+#award i {
+  font:24px/40px sans-serif; text-align:center; width:40px; border-radius:50%;
+  border:3px double white; color:#fff; background:linear-gradient(#ffe393,#f49426);
+  animation:medal .7s ease-out;
+}
+@keyframes medal { from { transform:rotateY(270deg) scale(.4) } }
+@keyframes award-in {
+  0%,100% { opacity:0; translate:0 -25px }
+  12%,85% { opacity:1; translate:0 0 }
+}
+@media(max-width:520px) {
+  #hud #screens .window button { padding:5px 8px; font-size:12px }
+  #hud #screens .window .window-body { margin:0 6px 8px; padding:9px }
+  #port-clock { display:none }
+  #hud #screens #port-money { width:100% }
+  #hud #screens .window .port-wide { padding:4px }
+  #hud #screens :is(#port-win,#warehouse-win,#achv-win) .title-bar::before,
+  dialog.boat-book:has(.book-list) .title-bar::before { width:24%; right:29% }
+}
+@media(max-width:410px) {
+  #hud #screens #warehouse-win .title-bar::before,dialog.boat-book:has(.book-list) .title-bar::before { display:none }
+}
+@media(prefers-reduced-motion:reduce) { #award,#award i { animation:none } }
+
+#port-win #sort-catch { margin-left:auto }
+#port-win .port-dot { flex-basis:44px; height:25px; background-color:transparent }
+#port-win .port-fname i,#warehouse-win .wh-main i { font-size:11px }
+#warehouse-win .wh-main b { font-size:13px }
+dialog.boat-book.sale { width:min(360px,94vw) }
+dialog.boat-book .catch-list button {
+  display:flex; align-items:center; gap:10px; text-align:left; min-height:50px;
+  border-radius:10px; font-weight:600; background:#fff9;
+}
+.catch-list img { width:54px; height:32px; object-fit:contain }
+.catch-list span { flex:1 }
+.catch-list small { display:block; font-weight:400; margin-top:2px }
+dialog.boat-book .catch-list button[aria-pressed=true],dialog.boat-book button[value=sell] {
+  background:#087fb8; color:white; text-shadow:none;
+}
+dialog.boat-book:has(.book-list) .window { background:linear-gradient(155deg,#d1f3ffe8,#9ecee5bb) }
+#hud #screens #wh-detail { display:flex; flex-direction:column; max-height:94dvh }
+#hud #screens #wh-detail .window-body { overflow:auto }
+#hud #screens #port-win .title-bar::before { right:32% }

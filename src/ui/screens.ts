@@ -1,7 +1,8 @@
+import { ACHIEVEMENTS } from '../game/achievements';
+import { sections, confirmSale } from './harbor';
 import { showBook, sortCatch } from './book';
 import type { Economy } from '../game/economy';
 import { EQUIP_MAX, levelFromXp } from '../game/economy';
-import { ACHIEVEMENTS } from '../game/achievements';
 import { LURES, lureById, shopStock } from '../fishing/lures';
 import { SPECIES } from '../fishing/species';
 import type { DayPhase, Weather } from '../game/time';
@@ -53,37 +54,41 @@ export class Screens {
     host.id = 'screens';
     host.hidden = true;
     host.innerHTML = `
-      <div class="window glass active screen-win" id="home-win">
-        <div class="title-bar"><div class="title-bar-text">码头</div></div>
-        <div class="window-body">
-          <div class="home-hero">
-            <p class="home-title">阿布的渔船</p>
-          </div>
-          <div class="home-meta" id="home-meta">现金 ¥0 · 冰舱 0/12</div>
-          <div class="home-actions">
-            <button id="home-start" class="default">出海</button>
-            <button id="home-warehouse">仓库</button>
-            <button id="home-book">鱼类图鉴</button>
-            <button id="home-achv">成就</button>
-            <button id="home-help">操作说明</button>
-            <button id="home-about">关于</button>
-            <select id="deck-quality" aria-label="画质"><option value="classic">经典千禧年</option><option value="0.55">PS1 复古</option><option value="0.8">PS2 怀旧</option><option value="1">原生清晰</option></select>
+      <section id="home-win" aria-label="码头">
+        <button id="home-mute" aria-pressed="false">静音</button>
+        <div class="harbor-brand">
+          <svg viewBox="0 0 90 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 35L76 29L65 44Q44 39 26 46Z" fill="currentColor"/>
+            <path d="M27 32L30 19H53L60 30M40 18V7l12 4-12 3M5 52Q16 57 34 51T65 49T85 45M26 60Q45 53 58 57"/>
+            <path d="M63 14q5 -5 8 0q2 -6 9 -6" stroke-width="3"/>
+          </svg>
+          <div><h1>阿布的渔船</h1><span>ABU’S FISHING BOAT</span></div>
+        </div>
+        <div id="home-clock"></div>
+        <nav class="sail-menu" aria-label="主菜单">
+          <button id="home-start">出海<span aria-hidden="true">▶</span></button>
+          <button id="home-book">鱼类图鉴<small id="book-count"></small></button>
+          <button id="home-warehouse">仓库<small id="home-meta"></small></button>
+          <button id="home-achv">成就<small id="home-stamp"></small></button>
+        </nav>
+        <div class="sail-tools"><button id="home-help">操作说明</button><button id="home-settings">设置</button><button id="home-about">关于</button></div>
+        <dialog class="boat-book" id="preferences" aria-label="游戏设置">
+          <div class="window"><div class="title-bar">游戏设置<div class="title-bar-controls"><button aria-label="Close"></button></div></div>
+          <div class="window-body">
+            <label>画面风格 <select id="deck-quality"><option value="classic">经典千禧年</option><option value="0.55">PS1 复古</option><option value="0.8">PS2 怀旧</option><option value="1">原生清晰</option></select></label>
+            <label><input type="checkbox" id="show-fps"> 显示帧率</label>
+            <hr><p>存档保存在当前浏览器。清档会同时删除进度和备份。</p>
             <button id="home-reset">清档</button>
-          </div>
-          <p class="home-foot" id="home-foot">左键抛竿 · 右键环视 · 点甲板上的东西可以互动。出海前先看时间与天气。</p>
-        </div>
-        <div class="status-bar">
-          <p class="status-bar-field" id="home-clock">06:30 · 晴 · 第 1 天</p>
-          <p class="status-bar-field" id="home-stamp">准备出航</p>
-        </div>
-      </div>
+          </div></div>
+        </dialog>
+      </section>
 
       <div class="window glass active screen-win screen-port" id="port-win" hidden>
-        <div class="title-bar"><div class="title-bar-text">回港</div></div>
+        <div class="title-bar"><div class="title-bar-text">渔港</div><button id="port-warehouse">查看仓库 ›</button></div>
         <div class="window-body">
           <div class="port-grid">
-            <section class="port-col">
-              <h4 style="display:flex;align-items:center;gap:6px"><button id="sort-catch">分拣</button>冰舱 <span id="port-cap" class="port-dim">0/12</span></h4>
+            <section class="port-col" data-section>
+              <h4 style="display:flex;align-items:center;gap:6px">冰舱 <span id="port-cap" class="port-dim">0/12</span><button id="sort-catch">挑选渔获</button></h4>
               <ul class="port-hold" id="port-hold"></ul>
               <div class="port-sum" id="port-sum">空舱</div>
               <div class="port-actions">
@@ -91,24 +96,23 @@ export class Screens {
                 <button id="port-sell" class="port-wide">卸货结算</button>
               </div>
               <p class="port-store-line" id="port-store-line">仓库 0/48 条 · 展示栏 0/8</p>
+            </section>
+            <section class="port-col" data-section>
               <h4 class="port-sub-h" id="market-title">本时段行情</h4>
               <ul class="port-market" id="port-market"></ul>
-            </section>
-            <section class="port-col">
               <div class="level-box">
                 <div class="level-head"><b>捕鱼等级 <span id="level-num">Lv.1</span></b><span id="level-xp">0 / 80</span></div>
                 <div class="level-bar"><i id="level-fill" style="width:0%"></i></div>
                 <p class="level-note">每级略提稀有鱼与巨物概率，并把 <b>仓库容量 +8 条</b>；每 3 级再 +2 个展示格。</p>
               </div>
-
+            </section>
+            <section class="port-col" data-section>
               <div class="shop-tabs">
                 <button data-tab="lure" id="tab-lure">鱼饵</button>
                 <button data-tab="box" id="tab-box">饵盒</button>
               </div>
               <div class="shop-pane" id="shop-pane"></div>
-              <div class="shop-foot">
-                <button id="port-warehouse">仓库 · 渔获与标本</button>
-              </div>
+
             </section>
           </div>
         </div>
@@ -116,8 +120,8 @@ export class Screens {
           <p class="status-bar-field" id="port-money">现金 ¥0</p>
           <p class="status-bar-field" id="port-clock">06:30</p>
           <button id="port-achv">成就</button>
-          <button id="port-home">收工</button>
-          <button id="port-close">出港</button>
+          <button id="port-home">回主页</button>
+          <button id="port-close">出海</button>
         </div>
       </div>
 
@@ -148,14 +152,14 @@ export class Screens {
             <p class="about-ver">v0.6 · 2026</p>
           </div>
           <ul class="about-list">
-            <li><b>是什么</b><span>第一人称渔船钓鱼 + 轻经营。低多边形海面、Win7 Aero 玻璃界面；纯前端、无账号，存档在浏览器本地。</span></li>
+            <li><b>是什么</b><span>第一人称渔船钓鱼 + 轻经营。低多边形海面、千禧年海洋风菜单；纯前端、无账号，存档在浏览器本地。</span></li>
             <li><b>鱼</b><span>60 种真实中国近海与淡水鱼（大黄鱼、真鲷、石斑、带鱼、鲤鲫草鲢鳙、金枪鱼、翻车鲀等）。分类与学名取自 GBIF / WoRMS（CC BY 4.0），分布、习性、特征、食用为本项目自写；掉率向常见种倾斜（约七成），同种鱼可反复钓到，钓获卡与仓库详情能看到学名和科普。</span></li>
             <li><b>饵</b><span>12 类 × 24 规格 = 288 种。一次出海只能带 4 种，回港才换；海上点饵盒只是在这 4 只之间轮换。</span></li>
             <li><b>仓库</b><span>回港可「卸货结算」换钱，或「存入仓库」一条不卖留着。仓库能一键出售、多选打勾卖出，标本不卖；标本可花钱制作并摆上展示栏。容量随等级长：每级 +8 条，每 3 级 +2 格。</span></li>
             <li><b>一天</b><span>15 分钟。晨昏、日月沿固定弧线轮换，天气按晴 → 多云 → 阵雨走；阵雨天会压上低厚的灰云盖，雾更近、浪更碎，鱼口与鱼价也跟着变。</span></li>
             <li><b>挂机</b><span>冰舱面板「回港」右边的「挂机」：自动抛竿、抬竿、收线。比手钓慢（等口 ×1.9、收线半速）、每竿约三成跑鱼、稀有鱼权重只有 0.35 倍；再点一下取下，回港自动停。</span></li>
-            <li><b>技术</b><span>three.js · TypeScript · Vite · 7.css。鱼种底表由 <code>tools/fetch-fish.mjs</code> 从 GBIF / WoRMS 生成（CC BY 4.0），鱼侧视图由 <code>tools/fish-tex.py</code> 生成 6 套花纹变体，音效由 WebAudio 合成。</span></li>
-            <li><b>操作</b><span id="about-ops">左键蓄力抛竿，咬钩点一下，搏斗按住收线；右键拖动或 <kbd>A</kbd>/<kbd>D</kbd> 环视，手机两指拖视角；冰舱面板的「挂机」可自动钓（更慢、更少稀有鱼）。</span></li>
+            <li><b>技术</b><span>three.js · TypeScript · Vite。鱼种底表由 <code>tools/fetch-fish.mjs</code> 从 GBIF / WoRMS 生成（CC BY 4.0），鱼侧视图由 <code>tools/fish-tex.py</code> 生成 6 套花纹变体，音效由 WebAudio 合成。</span></li>
+            <li><b>操作</b><span id="about-ops">左键蓄力抛竿，咬钩点一下，搏斗按住收线；右键拖动或 <kbd>A</kbd>/<kbd>D</kbd> 环视，手机两指拖视角；右下角的「挂机」可自动钓（更慢、更少稀有鱼）。</span></li>
             <li><b>许可</b><span>代码以 MIT 许可发布；游戏内鱼图与界面素材为本项目自制，详见仓库 README。</span></li>
           </ul>
         </div>
@@ -168,15 +172,15 @@ export class Screens {
     this.el = host;
     this.home = host.querySelector('#home-win') as HTMLElement;
     this.port = host.querySelector('#port-win') as HTMLElement;
+    this.resetPort = sections(this.port, ['冰舱卸货','行情与等级','渔具店']);
     this.tackle = host.querySelector('#tackle-win') as HTMLElement;
     this.about = host.querySelector('#about-win') as HTMLElement;
 
     // 主页脚下那行、关于里的操作一条，也是操作说明：手机上不能写"左键 / 右键"
     if (isTouch) {
-      (host.querySelector('#home-foot') as HTMLElement).textContent =
-        '按住蓄力、松手抛竿 · 两指拖动环视 · 点甲板上的东西可以互动。出海前先看时间与天气。';
+
       (host.querySelector('#about-ops') as HTMLElement).textContent =
-        '按住屏幕蓄力、松手抛竿，咬钩点一下，搏斗按住收线；两指拖动环视；冰舱面板的「挂机」可自动钓（更慢、更少稀有鱼）。';
+        '按住屏幕蓄力、松手抛竿，咬钩点一下，搏斗按住收线；两指拖动环视；右下角的「挂机」可自动钓（更慢、更少稀有鱼）。';
     }
 
     /* 仓库 / 成就：两个独立窗口，挂在同一个 host 里。
@@ -188,7 +192,7 @@ export class Screens {
       // 仓库里卖鱼：HUD 现金/状态栏都得跟着变，回港面板也一样
       onSold: () => {
         deps.hud.updateHold(deps.economy.hold, deps.economy.capacity, deps.economy.money);
-        if (this.mode === 'port') this.refresh();
+        if (this.mode === 'port' || this.mode === 'home') this.refresh();
       },
     });
     host.querySelector('#home-book')!.addEventListener('click', () => showBook(deps.economy));
@@ -203,6 +207,19 @@ export class Screens {
     host.querySelector('#lure-sort')!.addEventListener('change', () => this.renderTackle());
     this.achv = new Achievements({ host, economy: deps.economy });
 
+    const prefs = host.querySelector<HTMLDialogElement>('#preferences')!;
+    host.querySelector('#home-settings')!.addEventListener('click', () => prefs.showModal());
+    prefs.querySelector('button')!.onclick = () => prefs.close();
+    const fps = prefs.querySelector<HTMLInputElement>('#show-fps')!;
+    fps.onchange = () => deps.root.classList.toggle('show-fps',fps.checked);
+    const menu = host.querySelector<HTMLElement>('.sail-menu')!;
+    menu.onkeydown = e => {
+      if (!['ArrowUp','ArrowDown'].includes(e.key)) return;
+      e.preventDefault();
+      const buttons = Array.from(menu.querySelectorAll('button'));
+      const i = buttons.indexOf(e.target as HTMLButtonElement);
+      buttons[(i + (e.key==='ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus();
+    };
     (host.querySelector('#home-start') as HTMLButtonElement).addEventListener('click', () => {
       this.close();
       deps.onStart();
@@ -242,9 +259,9 @@ export class Screens {
 
     (host.querySelector('#port-close') as HTMLButtonElement).addEventListener('click', () => this.close());
     (host.querySelector('#port-home') as HTMLButtonElement).addEventListener('click', () => this.showHome());
-    (host.querySelector('#port-sell') as HTMLButtonElement).addEventListener('click', () => {
+    (host.querySelector('#port-sell') as HTMLButtonElement).addEventListener('click', async () => {
       if (!deps.economy.hold.length) return;
-      if (deps.economy.hold.some(f => ['珍稀','传说'].includes(f.rarity)) && !confirm('冰舱含珍稀或传说鱼，确定整舱出售？')) return;
+      if (deps.economy.hold.some(f => ['珍稀','传说'].includes(f.rarity)) && !await confirmSale('冰舱含珍稀或传说鱼，确定整舱出售？')) return;
       deps.onSell();
       this.refresh();
     });
@@ -383,6 +400,7 @@ export class Screens {
     this.mode = 'port';
     this.setOpen(true);
     this.home.hidden = true;
+    this.resetPort();
     this.port.hidden = false;
     this.tackle.hidden = true;
     this.refresh();
@@ -429,6 +447,17 @@ export class Screens {
 
   /* ---------------- 渲染 ---------------- */
 
+  private resetPort: () => void;
+  private clockLabel = '';
+  syncClock() {
+    const time = this.deps.time;
+    const label = `第 ${time.day} 天　·　${time.clock}　${WEATHER_CN[time.weather]}`;
+    if (this.clockLabel !== label) {
+      this.home.querySelector('#home-clock')!.textContent = label;
+      this.clockLabel = label;
+    }
+  }
+
   refresh() {
     const eco = this.deps.economy;
     const hold = eco.hold;
@@ -436,9 +465,10 @@ export class Screens {
     const lv = levelFromXp(eco.xp);
     const q = (sel: string) => this.el.querySelector(sel) as HTMLElement;
 
-    q('#home-meta').textContent = `现金 ${money} · 冰舱 ${hold.length}/${eco.capacity} · 仓库 ${eco.fishLog.length}/${eco.logCap} 条 · Lv.${lv.level}`;
-    q('#home-clock').textContent = `${this.deps.time.clock} · ${WEATHER_CN[this.deps.time.weather]} · 第 ${this.deps.time.day} 天`;
-    q('#home-stamp').textContent = eco.achievements.length ? `成就 ${eco.achievements.length}/${ACHIEVEMENTS.length}` : '准备出航';
+    this.syncClock();
+    q('#book-count').textContent = eco.stats.speciesCaught.length + ' / ' + SPECIES.length;
+    q('#home-meta').textContent = eco.fishLog.length + ' / ' + eco.logCap;
+    q('#home-stamp').textContent = eco.achievements.length + ' / ' + ACHIEVEMENTS.length;
 
     q('#port-cap').textContent = `${hold.length}/${eco.capacity}`;
     q('#port-money').textContent = `现金 ${money}`;
@@ -463,6 +493,7 @@ export class Screens {
     const total = hold.reduce((n, f) => n + f.value, 0);
     q('#port-sum').textContent = hold.length ? `${hold.length} 条 · 合计 ¥${total.toLocaleString('zh-CN')}` : '空舱';
     const sell = q('#port-sell') as HTMLButtonElement;
+    (q('#sort-catch') as HTMLButtonElement).disabled = !hold.length;
     sell.disabled = hold.length === 0;
     sell.textContent = hold.length ? `卸货结算 ¥${total.toLocaleString('zh-CN')}` : '无货可卸';
     const store = q('#port-store') as HTMLButtonElement;

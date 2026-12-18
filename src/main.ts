@@ -1,6 +1,7 @@
+import { announceAchievement } from './ui/harbor';
 import { outfit, reef } from './scene/coast';
-import '7.css/dist/7.css';
 import './style.css';
+import './ocean.css';
 import * as THREE from 'three';
 
 import { PALETTE, LAYOUT } from './palette';
@@ -241,6 +242,12 @@ if (deckIssues.length) {
 
 /* ---------------- 钓组与玩法 ---------------- */
 const sfx = new Sfx();
+document.addEventListener('click', e => {
+  if (e.target instanceof Element && e.target.closest('#home-win button:not(#home-mute)')) {
+    sfx.unlock();
+    sfx.click();
+  }
+}, true);
 const economy = new Economy();
 window.addEventListener('abu-save-error', () => hud.toast('保存失败，请检查浏览器存储空间，暂勿关闭页面'));
 // ?reset=1：截图/自检前清档（无头浏览器 profile 会留着 localStorage，不清就叠着跑）
@@ -267,7 +274,9 @@ const game = new FishingGame(rig, camera, {
   },
   onCatch: (info) => {
     stl(`CATCH ${info.species.name} ${info.mass.toFixed(2)}kg ¥${info.value}`);
-    sfx.landed();
+    const best = economy.stats.records[info.species.id];
+    const record = best && (info.mass > best.mass || info.lenCm > best.length);
+    sfx.landed(['稀有','珍稀','传说'].includes(info.species.rarity));
     const before = economy.level.level;
     const discovered = !economy.stats.speciesCaught.includes(info.species.id);
     const gain = economy.add(info, { night: time.phase === 'night', rain: time.weather === 'rain' });
@@ -278,7 +287,7 @@ const game = new FishingGame(rig, camera, {
     } else if (gain > 0) {
       hud.toast(`+${gain} 经验 · ${info.species.rarity}`);
     }
-    for (const a of checkAchievements(economy)) hud.toast(`成就 · ${a.name}`);
+    for (const a of checkAchievements(economy)) announceAchievement(a.name);
     if (discovered) hud.toast('图鉴解锁 · ' + info.species.name);
     if (economy.isFull) { document.body.classList.remove('quiet-deck'); hud.toast('冰舱满了，回港卸货'); }
     /* 卡片要等动画亮完再弹：先看鱼被甩到脸前亮相、再摆回竿梢（rig 里约 1.1 秒），
@@ -294,7 +303,7 @@ const game = new FishingGame(rig, camera, {
     };
     window.setTimeout(() => {
       if (closed || token !== catchToken || game.getPhase() !== 'landed') return;
-      hud.showCatch(info, closeCard);
+      hud.showCatch(info, closeCard, discovered ? '图鉴初见' : record ? '刷新纪录' : '');
       // 自动挂机时卡片只停 1.6 秒（从真正弹出来算起）
       if (game.isAuto) window.setTimeout(closeCard, 1600);
     }, CATCH_CARD_DELAY_MS);
@@ -366,12 +375,12 @@ const screens = new Screens({
   time,
   onStart: () => {
     sfx.unlock();
-    window.setTimeout(() => hud.toast('甲板物品可点 · 问号看操作'), 900);
+    hud.toast('点甲板上的物品试试');
   },
   onSell: (ids) => {
     const { total, count } = economy.sellAll(ids);
     hud.updateHold(economy.hold, economy.capacity, economy.money);
-    for (const a of checkAchievements(economy)) hud.toast(`成就 · ${a.name}`);
+    for (const a of checkAchievements(economy)) announceAchievement(a.name);
     if (count > 0) {
       sfx.landed();
       hud.toast(`卸货 ${count} 条 · ¥${total.toLocaleString('zh-CN')}`);
@@ -673,7 +682,22 @@ canvas.addEventListener('pointercancel', releasePointer);
 
 // 键盘环视，桌面端比右键拖动顺手
 const keys = new Set<string>();
+const muteButton = document.querySelector<HTMLButtonElement>('#home-mute')!;
 let muted = false;
+try { muted = localStorage.getItem('abu-muted') === '1'; } catch {}
+function syncMute() {
+  sfx.setMuted(muted);
+  muteButton.setAttribute('aria-pressed', String(muted));
+  muteButton.textContent = muted ? '声音关' : '声音开';
+}
+function toggleMute() {
+  muted = !muted;
+  syncMute();
+  sfx.unlock();
+  try { localStorage.setItem('abu-muted', muted ? '1' : '0'); } catch {}
+}
+syncMute();
+muteButton.onclick = toggleMute;
 window.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
   const k = e.key.toLowerCase();
@@ -687,10 +711,8 @@ window.addEventListener('keydown', (e) => {
       /* 界面自己收了这一下（仓库→详情→窗口→港口，一层一层关） */
     } else if (screens.mode === 'port') screens.close();
   }
-  if (k === 'm') {
-    muted = !muted;
-    sfx.unlock();
-    sfx.setMuted(muted);
+  if (k === 'm' && !e.repeat) {
+    toggleMute();
     hud.toast(muted ? '已静音' : '已开声');
   }
 });
@@ -813,6 +835,7 @@ function tick() {
 
   time.update(dt);
   applyLook();
+  if (screens.mode === "home") screens.syncClock();
   hud.setWorld({
     clock: time.clock,
     weather: WEATHER_NAME[time.weather],
@@ -960,7 +983,7 @@ if (selftest) window.setTimeout(runSelfTest, 600);
 
 // 头一回来不知道甲板能点：给一次轻提示（演示与自检模式不弹，主页打开时由 onStart 弹）
 if (!selftest && !query.get('demo') && query.get('skipintro') === '1') {
-  window.setTimeout(() => hud.toast('甲板物品可点 · 问号看操作'), 3200);
+  window.setTimeout(() => hud.toast('点右上角 ≡ 查看操作'), 3200);
 }
 
 /* ---------------- 主页 ---------------- */
@@ -973,7 +996,7 @@ const skipHome =
   query.get('hover') !== null;
 if (!skipHome) screens.showHome();
 else if (!selftest && query.get('demo') === null) {
-  window.setTimeout(() => hud.toast('甲板物品可点 · 问号看操作'), 3200);
+  window.setTimeout(() => hud.toast('点右上角 ≡ 查看操作'), 3200);
 }
 
 // 无头验证：?act=bucket|cooler|anchor 触发一次互动，?hover=cooler 强制悬停
@@ -1132,7 +1155,7 @@ if (gridArg) {
 if (query.get('uidebug') === '1') {
   window.setTimeout(() => {
     const ids = [
-      'hud-main', 'hud-hold', 'hud-tip', 'hold-tab', 'hud-catch', 'hud-help',
+      'hud-main', 'hud-hold', 'cast-guide', 'hold-tab', 'hud-catch', 'hud-help',
       'home-win', 'port-win', 'tackle-win', 'warehouse-win', 'achv-win', 'about-win', 'wh-detail',
     ];
     const lines: string[] = [`viewport=${window.innerWidth}x${window.innerHeight}`];

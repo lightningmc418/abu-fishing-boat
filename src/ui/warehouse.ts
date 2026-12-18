@@ -1,3 +1,4 @@
+import { sections, confirmSale } from './harbor';
 import type { Economy, StoredFish } from '../game/economy';
 import { specimenCost } from '../game/economy';
 import { ageText } from '../game/fishvalue';
@@ -58,7 +59,7 @@ export class Warehouse {
         </div>
         <div class="window-body">
           <div class="wh-grid">
-            <section class="wh-col">
+            <section class="wh-col" data-section>
               <h4>渔获记录 <span id="wh-count" class="port-dim"></span></h4>
               <div class="wh-tools" id="wh-tools">
                 <button id="wh-pick">多选</button>
@@ -67,7 +68,7 @@ export class Warehouse {
               </div>
               <ul class="wh-list" id="wh-list"></ul>
             </section>
-            <section class="wh-col wh-shelf-col">
+            <section class="wh-col wh-shelf-col" data-section>
               <h4>展示栏 <span id="wh-shelf-count" class="port-dim"></span></h4>
               <p class="wh-note">做好的标本摆在这里，可以拖动换位；点一件看详情。</p>
               <div class="wh-shelf" id="wh-shelf"></div>
@@ -90,6 +91,7 @@ export class Warehouse {
     `;
     deps.host.appendChild(wrap);
     this.win = wrap.querySelector('#warehouse-win') as HTMLElement;
+    this.resetView = sections(this.win, ['渔获管理','标本展示']);
     this.detail = wrap.querySelector('#wh-detail') as HTMLElement;
     this.listEl = wrap.querySelector('#wh-list') as HTMLElement;
     this.shelfEl = wrap.querySelector('#wh-shelf') as HTMLElement;
@@ -105,7 +107,7 @@ export class Warehouse {
     (wrap.querySelector('#wh-detail-close') as HTMLButtonElement).addEventListener('click', () => this.closeDetail());
 
     /* 工具栏：多选 / 卖出选中 / 一键出售 */
-    this.toolsEl.addEventListener('click', (e) => {
+    this.toolsEl.addEventListener('click', async (e) => {
       const btn = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
       if (!btn) return;
       const eco = this.deps.economy;
@@ -124,7 +126,7 @@ export class Warehouse {
           this.deps.onSold?.();
         }
       } else if (btn.id === 'wh-sell-all') {
-        if (!confirm('出售所有未锁定、未制成标本的渔获？')) return;
+        if (!await confirmSale('出售所有未锁定、未制成标本的渔获？')) return;
         const r = eco.sellAllStored();
         this.marks.clear();
         this.render();
@@ -254,7 +256,9 @@ export class Warehouse {
     });
   }
 
+  private resetView: () => void;
   show() {
+    this.resetView();
     this.open = true;
     this.win.hidden = false;
     this.render();
@@ -307,6 +311,7 @@ export class Warehouse {
     selBtn.textContent = this.marks.size
       ? `卖出选中 ${this.marks.size} 条 · ¥${pickedSum.toLocaleString('zh-CN')}`
       : '卖出选中';
+    allBtn.hidden = this.picking;
     allBtn.disabled = sellable.length === 0;
     allBtn.textContent = sellable.length ? `一键出售 ¥${sellAllSum.toLocaleString('zh-CN')}` : '一键出售';
 

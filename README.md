@@ -35,7 +35,7 @@ npm ci
 npm run dev
 ```
 
-打开终端显示的地址，通常是 <http://127.0.0.1:5173/>。项目使用 Three.js、TypeScript、Vite 和 7.css，无需启动后端服务。
+打开终端显示的地址，通常是 <http://127.0.0.1:5173/>。项目使用 Three.js、TypeScript、Vite 和自定义 CSS，无需启动后端服务。
 
 [开发与部署](docs/DEVELOPMENT.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](.github/SECURITY.md) · [Pages 构建记录](https://github.com/lightningmc418/abu-fishing-boat/actions/workflows/pages.yml)
 

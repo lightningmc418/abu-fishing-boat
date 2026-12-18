@@ -5,7 +5,7 @@ import { fishFilter, fishImg } from './fishimg';
 import { ageText } from '../game/fishvalue';
 
 /**
- * HUD：7.css 的 Aero 窗口叠在 canvas 上。
+ * HUD：海上状态和钓获卡片。
  *
  * 三条原则：
  *   1. 只显示当前状态需要的东西——蓄力条和张力条不同时出现
@@ -15,7 +15,7 @@ import { ageText } from '../game/fishvalue';
 export interface Hud {
   setFps: (v: number) => void;
   update: (s: FishingSnapshot) => void;
-  showCatch: (info: CatchInfo, onClose: () => void) => void;
+  showCatch: (info: CatchInfo, onClose: () => void, badge?: string) => void;
   hideCatch: () => void;
   toast: (msg: string) => void;
   updateHold: (hold: StoredFish[], capacity: number, money: number) => void;
@@ -29,7 +29,7 @@ export interface Hud {
   /** 冷藏箱特写的说明条（null 收起） */
   setInspect: (text: string | null) => void;
   openHelp: () => void;
-  /** 冰舱面板的挂机按钮状态（挂在「回港」右边） */
+  /** 海上挂机按钮状态 */
   setAuto: (on: boolean) => void;
   /** 点挂机按钮时回调（main 里开关 game.setAuto） */
   bindAuto: (fn: () => void) => void;
@@ -50,8 +50,7 @@ const isTouch =
 export { isTouch };
 
 /** 底部一条：鼠标一套，手指一套 */
-const TIP_MOUSE = ['左键：蓄力 / 抛竿 / 收线', '右键拖动：环视', '点甲板物件：互动'];
-const TIP_TOUCH = ['按住屏幕：蓄力，松手抛竿', '两指拖动：环视', '点甲板物件：互动'];
+
 
 export function createHud(): Hud {
   const root = document.getElementById('hud');
@@ -59,14 +58,10 @@ export function createHud(): Hud {
   root.classList.toggle('touch', isTouch);
 
   root.innerHTML = `
-    <div class="window glass active" id="hud-main">
-      <div class="title-bar">
-        <div class="title-bar-text">阿布的渔船</div>
-        <div class="title-bar-controls">
-          <button aria-label="Help" id="help-open">?</button>
-        </div>
-      </div>
-      <div class="window-body">
+    <div id="hud-main">
+      <div class="sea-head"><span id="hud-clock"></span><span id="hud-fps"></span></div>
+      <button id="help-open" aria-label="操作说明">≡</button>
+      <div id="cast-guide">
         <p id="hud-prompt">按住左键蓄力，松手抛竿</p>
 
         <div class="hud-row" id="row-power" hidden>
@@ -84,11 +79,11 @@ export function createHud(): Hud {
           <div role="progressbar" id="bar-progress"><div style="width:0%"></div></div>
         </div>
       </div>
-      <div class="status-bar">
-        <p class="status-bar-field" id="hud-lure">亮片</p>
-        <p class="status-bar-field" id="hud-clock">06:30 · 晴</p>
-        <p class="status-bar-field" id="hud-fps">-- fps</p>
-      </div>
+      <div id="hud-lure"></div>
+    </div>
+    <div id="sea-actions">
+      <button id="hold-auto">挂机</button>
+      <button id="hold-sell">回港</button>
     </div>
 
     <div class="window glass active" id="hud-catch" hidden>
@@ -107,10 +102,10 @@ export function createHud(): Hud {
             <p class="catch-sub" id="catch-sub">—</p>
           </div>
         </div>
-        <fieldset class="catch-traits">
-          <legend>食材属性</legend>
+        <details class="catch-traits">
+          <summary>查看详情</summary>
           <ul id="catch-traits"></ul>
-        </fieldset>
+        </details>
         <div class="catch-foot">
           <span class="catch-price" id="catch-price">¥ 0</span>
           <button id="catch-ok">收进冰舱</button>
@@ -131,10 +126,7 @@ export function createHud(): Hud {
           <span id="hold-money">¥ 0</span>
         </div>
         <ul class="hold-list" id="hold-list"></ul>
-        <div class="hold-actions">
-          <button id="hold-sell">回港</button>
-          <button id="hold-auto" title="自动挂机：慢、且容易跑鱼">挂机</button>
-        </div>
+
       </div>
       <div class="status-bar">
         <p class="status-bar-field" id="hold-stat">空舱</p>
@@ -157,7 +149,6 @@ export function createHud(): Hud {
     <!-- 甲板物件的悬停提示：跟着指针走，不接事件 -->
     <div id="deck-tip"><b id="deck-tip-name"></b><span id="deck-tip-act"></span></div>
 
-    <!-- 操作说明：塞进一个真正的 Aero 窗口，比一行 toc 更像"软件" -->
     <div class="window glass active" id="hud-help" hidden>
       <div class="title-bar">
         <div class="title-bar-text">操作与甲板</div>
@@ -166,16 +157,21 @@ export function createHud(): Hud {
         </div>
       </div>
       <div class="window-body">
+        <svg viewBox="0 0 280 48" aria-hidden="true" fill="none" stroke="#34769c" stroke-width="1.6">
+          <path d="M8 38q8 -4 16 0t16 0t16 0t16 0m30 0h74m27 0h70M16 34L47 7Q68 8 65 33M127 34l8 -20m-5 0l-5 -6m17 7l6 -4M214 32q24 -21 44 0q-20 20 -44 0l-8 -6v12z"/>
+          <path stroke="#ee895a" stroke-width="5" d="M130 27l3 -8m-68 8v6"/>
+          <circle cx="249" cy="30" r="1.5" fill="#12345b"/>
+        </svg>
         <ul class="help-list">
           ${
             isTouch
               ? '<li><b>按住屏幕</b>：蓄力 → 松手抛竿；咬钩时点一下抬竿；搏斗时按住收线</li>' +
-                '<li><b>两指拖动</b>：环视；右上角 <b>?</b> 随时再打开这张说明</li>'
+                '<li><b>两指拖动</b>：环视；右上角 <b>≡</b> 随时再打开这张说明</li>'
               : '<li><b>左键</b>：蓄力 → 松手抛竿；咬钩时点一下抬竿；搏斗时按住收线</li>' +
                 '<li><b>右键拖动</b>：环视，<b>A / D</b> 也能转，<b>H</b> 隐藏或恢复界面，<b>M</b> 静音，<b>Esc</b> 退出特写</li>'
           }
           <li><b>点甲板上的东西</b>：开浮子筐、放绳、抖网、冲水、换饵、查看冰舱。收音机循环切台，船灯可选自动、常亮或关闭。</li>
-          <li><b>冰舱里的「挂机」</b>：在「回港」右边。点一下自动抛竿/抬竿/收线；慢（等口 ×1.9、收线半速）、约三成跑鱼、稀有鱼权重只有手钓的三分之一。再点一下取下</li>
+          <li><b>挂机</b> 在「回港」左边。点一下自动抛竿/抬竿/收线；慢（等口 ×1.9、收线半速）、约三成跑鱼、稀有鱼权重只有手钓的三分之一。再点一下取下</li>
           <li><b>饵盒</b>：海上点它只在<b>已装备的 4 只饵</b>之间轮换；换哪 4 只，要回港在商店的饵盒页配</li>
           <li><b>回港</b>：<b>卸货结算</b>换钱，或<b>整舱存入仓库</b>留着以后卖/做标本；商店买鱼饵、扩饵盒</li>
           <li><b>仓库</b>：一键出售、或多选打勾卖几条；点开一条能看体重/体长/鱼龄，也能花钱做成标本摆展示栏</li>
@@ -187,18 +183,10 @@ export function createHud(): Hud {
       </div>
     </div>
 
-    <!-- 底部提示：用 7.css 的 .status-bar（和每个窗口最下面那条是同一种灰色分段），
-         不再自定义玻璃胶囊——"第二个视觉体系"看着像贴上去的 -->
-    <div id="hud-tip" class="status-bar"></div>
+
   `;
 
   const $ = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
-
-  // 提示条：一段一个 field（7.css 的分段竖线），触屏换一套动词
-  const tipEl = $('#hud-tip');
-  tipEl.innerHTML = (isTouch ? TIP_TOUCH : TIP_MOUSE)
-    .map((t) => `<p class="status-bar-field">${t}</p>`)
-    .join('');
 
   const promptEl = $('#hud-prompt');
   if (isTouch) promptEl.textContent = '按住蓄力，松手抛竿';
@@ -342,7 +330,7 @@ export function createHud(): Hud {
   holdHide.addEventListener('click', () => setHoldStowed(true));
   holdTab.addEventListener('click', () => setHoldStowed(false));
   // ?holdhide=1：截图/自检时直接看收起态
-  if (new URLSearchParams(location.search).get('holdhide') === '1') setHoldStowed(true);
+  setHoldStowed(new URLSearchParams(location.search).get('holdhide') !== '0');
   syncCatchChrome();
 
   let holdSig = '';
@@ -377,6 +365,8 @@ export function createHud(): Hud {
       }
       if (s.phase !== lastPhase) {
         lastPhase = s.phase;
+        root.dataset.phase = s.phase;
+        if (s.phase === 'fight' || s.phase === 'landed') setHoldStowed(true);
         rowPower.hidden = !(s.phase === 'charging' || s.phase === 'casting');
         rowTension.hidden = s.phase !== 'fight';
         rowProgress.hidden = s.phase !== 'fight';
@@ -387,16 +377,13 @@ export function createHud(): Hud {
       if (s.phase === 'fight') {
         tensionFill.style.width = `${Math.round(s.tension * 100)}%`;
         progressFill.style.width = `${Math.round(s.progress * 100)}%`;
-        // 直接写 fill 的背景色：7.css 的 fill 上叠了多层渐变，
-        // 只改 CSS 变量时颜色会被渐变盖住。
-        // 三个颜色全部取自 7.css 自己的调色板，和进度条的绿保持一致：
         //   绿 #0bd82c = 可收线 / 红 #ef0000 = 断线临界 / 黄 #e6df1b = 张力过低空转
         const color = s.danger ? '#ef0000' : s.inBand ? '#0bd82c' : '#e6df1b';
         tensionFill.style.backgroundColor = color;
       }
     },
 
-    showCatch(info: CatchInfo, onClose: () => void) {
+    showCatch(info: CatchInfo, onClose: () => void, badge = '') {
       // 卡片图标：生成图抠出的鱼侧影（public/fish/{id}.png）。
       // 之前是 canvas 画的鱼形色块，形状和鳞片都是算出来的，
       // 和甲板上那条 3D 鱼、和真实的鱼种都对不上；换成生成图之后，
@@ -404,6 +391,12 @@ export function createHud(): Hud {
       // 60 种真实鱼也没有一种一张照片：8 张侧视图底图 × 6 套花纹变体，
       // 再用该种的 hue/sat/bri 染色。走 fishimg 统一入口，和冰舱/仓库/行情同一张图
       const sp = info.species;
+      catchWin.dataset.rarity = sp.rarity;
+      catchWin.querySelector('.title-bar-text')!.textContent = (badge || '今日渔获') + '　·　' + sp.rarity;
+      catchWin.dataset.badge = badge;
+      const details = catchWin.querySelector('details')!;
+      details.open = false;
+      details.ontoggle = placeCatch;
       catchChip.style.backgroundImage = `url(${fishImg({ base: sp.art, hue: sp.hue })})`;
       catchChip.style.backgroundSize = 'contain';
       catchChip.style.backgroundRepeat = 'no-repeat';
@@ -411,11 +404,10 @@ export function createHud(): Hud {
       catchChip.style.filter = fishFilter({ base: sp.art, hue: sp.hue, sat: sp.sat, bri: sp.bri });
       // 名字后面只带第一个别名（底表里别名是"黄鱼、黄花鱼"这种串），少占一行
       catchName.textContent = `${sp.name}（${sp.alias.split('、')[0]}）`;
-      catchSub.textContent = `${sp.rarity} · ${info.mass.toFixed(2)} kg · ${sp.pricePerKg} 元/kg`;
+      catchSub.textContent = `${info.lenCm.toFixed(1)} cm · ${info.mass.toFixed(2)} kg · ${sp.pricePerKg} 元/kg`;
       // 属性：学名 + 规格三项（这条鱼自己的属性）在前，后面是鱼种的标签
       catchTraits.innerHTML = [
         sp.latin ? `<li><b>学名</b> <i>${sp.latin}</i></li>` : '',
-        `<li><b>体长</b> ${info.lenCm.toFixed(0)} cm</li>`,
         `<li><b>鱼龄</b> ${ageText(info.ageY)}</li>`,
         `<li><b>规格</b> ${info.grade}</li>`,
         ...sp.traits.map((t) => `<li>${t}</li>`),
@@ -439,6 +431,7 @@ export function createHud(): Hud {
       holdMoney.textContent = `¥ ${money.toLocaleString('zh-CN')}`;
       holdCount.textContent = `${hold.length}/${capacity}`;
       holdCount.classList.toggle('full', hold.length >= capacity);
+      holdTab.classList.toggle('full',hold.length >= capacity);
       holdTabCount.textContent = `${hold.length}/${capacity}`;
       // 空舱也要能进港：商店里的升级不看鱼舱满不满
       holdSell.disabled = false;
@@ -451,7 +444,7 @@ export function createHud(): Hud {
       } else {
         holdStat.textContent = '空舱';
       }
-      holdSell.textContent = hold.length ? `回港 · 卸货 / 存货` : '回港 · 商店';
+      holdSell.title = hold.length ? '分拣、卸货或存入仓库' : '回港购物';
 
       // 列表只在内容变化时重建：这段 DOM 每帧重排会拖慢主循环
       const sig = hold.map((f) => `${f.id}${f.mass.toFixed(2)}`).join('|');
@@ -525,6 +518,7 @@ export function createHud(): Hud {
       if (holdAuto.classList.contains('on') !== on) {
         holdAuto.classList.toggle('on', on);
         holdAuto.textContent = on ? '挂机中' : '挂机';
+        holdAuto.setAttribute('aria-pressed',String(on));
         holdAuto.title = on ? '挂机中：点一下取下' : '自动挂机：慢、且容易跑鱼';
       }
     },

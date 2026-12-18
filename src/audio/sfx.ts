@@ -57,7 +57,7 @@ export class Sfx {
       const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new Ctx();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.32;
+      this.master.gain.value = this.muted ? 0 : 0.32;
       this.master.connect(this.ctx.destination);
 
       // 1 秒白噪声，所有"水声/爆裂声"都从它派生
@@ -175,7 +175,8 @@ export class Sfx {
     this.tone({ freq: 220, to: 60, dur: 0.28, gain: 0.16, type: 'sawtooth' });
   }
 
-  landed() {
+  landed(rare = false) {
+    if (rare) this.tone({ freq: 1760, dur: 0.48, gain: 0.08, type: 'sine', delay: 0.34 });
     this.tone({ freq: 660, dur: 0.14, gain: 0.14, type: 'triangle' });
     this.tone({ freq: 880, dur: 0.18, gain: 0.12, type: 'triangle', delay: 0.1 });
     this.tone({ freq: 1320, dur: 0.26, gain: 0.1, type: 'sine', delay: 0.2 });

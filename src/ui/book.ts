@@ -1,3 +1,4 @@
+import { confirmSale } from './harbor';
 import * as THREE from 'three';
 import {createFish} from '../fish/fish';
 import type { Economy } from '../game/economy';
@@ -24,7 +25,7 @@ export function showBook(eco: Economy) {
     <div class="book-tools"><b>已发现 ${seen.size} / ${SPECIES.length}</b>
     <select aria-label="筛选图鉴">${['全部','已发现','未发现','常见','少见','稀有','珍稀','传说'].map(t => '<option>'+t+'</option>').join('')}</select></div>
     <article aria-live="polite"></article><div class="book-list"></div>
-    <small>单种纪录从本次更新起统计，出售后保留。</small>`);
+    <small>出售后，图鉴仍保留每种鱼的纪录。</small>`);
   const filter = dialog.querySelector('select')!;
   const list = dialog.querySelector<HTMLElement>('.book-list')!;
   const info = dialog.querySelector('article')!;
@@ -87,7 +88,7 @@ export function showBook(eco: Economy) {
       const known = seen.has(s.id);
       const art = {...s, base: s.art};
       const btn = document.createElement('button');
-      btn.innerHTML = `<img alt="" src="${fishImg(art)}" style="filter:${known ? fishFilter(art) : 'brightness(0) opacity(.32)'}">${known ? s.name : '未发现'}`;
+      btn.innerHTML = `<small>No. ${String(SPECIES.indexOf(s)+1).padStart(2,"0")}</small><img alt="" src="${fishImg(art)}" style="filter:${known ? fishFilter(art) : 'brightness(0) opacity(.32)'}">${known ? s.name : '未发现'}`;
       btn.onclick = () => {
         clearFish();
         list.querySelector('[aria-pressed]')?.removeAttribute('aria-pressed');
@@ -108,7 +109,7 @@ export function showBook(eco: Economy) {
 
 export function sortCatch(eco: Economy, apply: (ids: Set<number>, store: boolean) => void) {
   const dialog = panel('冰舱分拣', `<p>选择要处理的渔获，其余留在冰舱。</p>
-    <div class="catch-list">${eco.hold.map(f => `<button data-id="${f.uid}" aria-pressed="false">${f.name} · ${f.rarity} · ${f.mass.toFixed(2)} kg　¥${f.value}</button>`).join('')}</div>
+    <div class="catch-list">${eco.hold.map(f => `<button data-id="${f.uid}" aria-pressed="false"><img alt="" src="${fishImg(f)}" style="filter:${fishFilter(f)}"><span>${f.name}<small>${f.rarity} · ${f.mass.toFixed(2)} kg</small></span>¥${f.value}</button>`).join('')}</div>
     <div class="book-tools"><b></b><button disabled>存入仓库</button><button disabled>出售</button></div>`);
   const selected = new Set<number>();
   const [store, sell] = dialog.querySelectorAll<HTMLButtonElement>('.book-tools button');
@@ -128,8 +129,8 @@ export function sortCatch(eco: Economy, apply: (ids: Set<number>, store: boolean
     };
   }
   store.onclick = () => { dialog.close(); apply(selected, true); };
-  sell.onclick = () => {
-    if (!confirm('确定出售选中的 ' + selected.size + ' 条鱼？')) return;
+  sell.onclick = async () => {
+    if (!await confirmSale('确定出售选中的 ' + selected.size + ' 条鱼？')) return;
     dialog.close();
     apply(selected, false);
   };

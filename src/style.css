@@ -48,123 +48,6 @@ body {
   pointer-events: auto;
 }
 
-/* ================================================================
- * HUD —— 7.css Aero 玻璃
- *
- * 三件事决定"像不像 Win7 Aero"，缺一件就会退化成一张白色贴纸：
- *
- *   1. **透**：7.css 的窗口底色是 --w7-w-bg（默认 #4580c4，完全不透明），
- *      它不透明，.glass:after 里那个 backdrop-filter 就永远没有效果。
- *      这里换成带 alpha 的浅青，并且**不再给 .window 加任何背景**——
- *      之前那层 rgba(236,243,248,.9) 正是"没有原版通透"的根源。
- *   2. **糊**：毛玻璃必须真的把背后的画面糊掉。4px 在明亮的海天前几乎看不出来，
- *      提到 11px 再补一点饱和度和亮度，才有 Aero 那种"背后有东西在动"的质感。
- *   3. **不能有 filter 祖先**：backdrop-filter 的采样根是最近的带 filter 的祖先。
- *      之前每个面板都挂 filter: drop-shadow() 来做投影，结果模糊层只能采到
- *      面板自己，等于什么都没采到。投影一律改用 box-shadow。
- * ================================================================ */
-
-#hud {
-  /* 玻璃底色：偏青的白，alpha 就是通透度。
-     太淡（接近纯白）在亮海天前会读成"白纸"，必须带一点蓝，
-     玻璃才会浮在背景之上而不是和背景融成一片 */
-  --w7-w-bg: rgba(163, 205, 231, 0.44);
-  /* Aero 玻璃的"厚度"全靠这条横向渐变：左边亮、中间透、右边回亮 */
-  --w7-w-grad: linear-gradient(
-      to right,
-      rgba(255, 255, 255, 0.66),
-      rgba(206, 234, 248, 0.08) 38%,
-      rgba(148, 198, 226, 0.24) 70%,
-      rgba(255, 255, 255, 0.46)
-    ),
-    var(--w7-w-bg);
-  /* 边框与分隔线：深青而不是纯黑，否则在亮画面里像一圈钢丝；
-     但也不能太淡，太淡窗口就没有轮廓，会"飘"在画面上 */
-  --w7-w-bd: rgba(20, 66, 94, 0.48);
-}
-
-/* 真·毛玻璃 */
-#hud .window.glass:after {
-  -webkit-backdrop-filter: blur(11px) saturate(1.8) brightness(1.04);
-  backdrop-filter: blur(11px) saturate(1.8) brightness(1.04);
-}
-
-/* 玻璃渐变别压太实，否则通透感又被盖回去 */
-#hud .window.glass:before {
-  opacity: 0.88;
-}
-
-/* 标题栏：Aero 最标志性的一条反光带。
-   上半亮、中线以下压一道冷色、底部再回亮，21px 高也能读出玻璃厚度。
-   7.css 自带的 --w7-w-glass 是一层 100vw 的固定光斑，叠在这条渐变下面，
-   于是每块玻璃的反光位置都不一样——这正是真实玻璃的样子 */
-#hud .window.glass > .title-bar {
-  background-image: linear-gradient(
-      rgba(255, 255, 255, 0.58),
-      rgba(255, 255, 255, 0.06) 44%,
-      rgba(78, 146, 188, 0.38) 52%,
-      rgba(255, 255, 255, 0.26)
-    ),
-    var(--w7-w-glass);
-  /* 7.css 默认 padding-top:0，标题文字靠自己的 padding 顶起来，
-     加了上下渐变之后会明显偏上，这里改回垂直居中 */
-  padding: 4px 6px 4px;
-}
-
-#hud .title-bar-text {
-  padding-top: 0;
-  line-height: 15px;
-}
-
-/* 投影只能用 box-shadow —— filter 会切断 backdrop-filter 的采样链路 */
-#hud .window {
-  box-shadow:
-    0 10px 26px -10px rgba(8, 44, 66, 0.44),
-    0 2px 6px -2px rgba(8, 44, 66, 0.14),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
-}
-
-/* 内容区：半透明白。
-   通透感主要交给标题栏和 6px 玻璃边框，正文留一点透明就够——
-   再透下去，海面的青色会透到字下面，小字（11px）直接读不清 */
-#hud .window-body {
-  background: rgba(255, 255, 255, 0.78);
-}
-
-#hud .status-bar {
-  background: rgba(240, 250, 255, 0.55);
-}
-
-#hud-main {
-  position: absolute;
-  left: 14px;
-  top: 14px;
-  width: 268px;
-}
-
-/* 标题栏高度对齐：有按钮的那几块（冰舱的"收起"、说明窗/钓获卡的 ×）被
-   22px 的控件顶到 30px，没有按钮的 HUD 主面板只剩 23px——两块同时挂在海上，
-   差 7px 一眼就看出来。content-box 下 min-height 只算内容高度，
-   所以写 22px（= 控件高）而不是 30px。
-   屏幕窗口（码头/回港/仓库…）现在都没有 × 了，统一 23px，不动它们。 */
-#hud .title-bar {
-  min-height: 22px;
-}
-
-/* 7.css 的 window-body 不带内边距（示例里靠 <p> 的默认 margin 撑开），
-   这里的文字统一 margin:0，所以必须自己补，否则贴到边框上 */
-#hud-main .window-body {
-  padding: 6px 8px 7px;
-}
-
-#hud-prompt {
-  margin: 0 0 5px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #16232b;
-  line-height: 1.35;
-}
-
 .hud-row {
   display: flex;
   align-items: center;
@@ -204,88 +87,6 @@ body {
 #hud button:focus,
 #hud button:focus-visible {
   animation: none;
-}
-
-/* ---------------- 底部操作提示 ----------------
- * 用 7.css 自己的 .status-bar 打底：和每个窗口最下面那条状态栏同一种
- * 灰色分段（内凹 1px 边、字段之间的竖线），只是换成半透明、压在海上。
- * 之前自定义的玻璃胶囊在整套 Aero 里属于"第二个视觉体系"，
- * 而且圆角和旁边的窗口对不上，看着像贴上去的一张纸。
- */
-#hud-tip.status-bar {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-  max-width: calc(100vw - 24px);
-  margin: 0;
-  border: 1px solid rgba(104, 148, 168, 0.62);
-  border-radius: 3px;
-  background: rgba(244, 250, 254, 0.74);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 6px 16px -8px rgba(8, 44, 66, 0.5);
-  -webkit-backdrop-filter: blur(8px) saturate(1.5);
-  backdrop-filter: blur(8px) saturate(1.5);
-  pointer-events: none;
-}
-
-#hud-tip .status-bar-field {
-  flex: 0 1 auto;
-  min-width: 0;
-  padding: 2px 8px;
-  overflow: hidden;
-  font-size: 11px;
-  line-height: 15px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: #1d3844;
-  border-right: 1px solid rgba(126, 162, 180, 0.55);
-}
-
-#hud-tip .status-bar-field:last-child {
-  border-right: 0;
-}
-
-/* 触屏那套文案更短，字可以实一点（手机上这条压在波浪上，太淡会看不清） */
-#hud.touch #hud-tip .status-bar-field {
-  color: #14313d;
-}
-
-/* ---------------- 冰舱底部按钮行 ----------------
- * 左边「回港」（渔获多时写"回港 · 卸货 / 存货"），右边「挂机」。
- * 两个同一行、等高，挂机按钮按字宽收窄，把剩下的宽度全给回港。
- * 挂机中变绿写"挂机中"，和原来的竿稍热区同一套语义，只是不再漂在画面上。
- */
-.hold-actions {
-  display: flex;
-  align-items: stretch;
-  gap: 5px;
-}
-
-#hold-sell {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
-  padding: 0 4px;
-  white-space: nowrap;
-}
-
-#hold-auto {
-  flex: 0 0 auto;
-  min-width: 48px;
-  padding: 0 7px;
-  font-size: 10.5px;
-  letter-spacing: 0;
-  white-space: nowrap;
-  color: #173a4a;
-  transition: background 0.15s, color 0.15s;
-}
-
-#hold-auto.on {
-  color: #0f4a2c;
-  background: rgba(208, 246, 220, 0.92);
-  border-color: rgba(60, 140, 95, 0.85);
 }
 
 /* ---------------- 甲板物件悬停提示 ----------------
@@ -716,7 +517,6 @@ body {
 #hud.modal #hud-hold,
 #hud.modal #hold-tab,
 #hud.modal #catch-tab,
-#hud.modal #hud-tip,
 #hud.modal #hud-toast,
 #hud.modal #deck-tip {
   opacity: 0;
@@ -1067,9 +867,6 @@ body {
 }
 
 /* 特写时底部操作条会重复，先淡出 */
-#hud.inspect #hud-tip {
-  opacity: 0;
-}
 
 /* 特写时右上留冰舱清单（它正好对应箱里的鱼），顶部状态窗让位 */
 #hud.inspect #hud-main {
@@ -2189,25 +1986,9 @@ body {
   /* 底部提示在竖屏变成真正贴着屏幕底的一条状态栏（左右各 6px），
      冰舱面板整体抬到它上面——不然 176px 宽的冰舱会压掉右半条提示。
      三段在 390px 上约 283px 宽，单行放得下。 */
-  #hud-tip.status-bar {
-    left: 6px;
-    right: 6px;
-    bottom: 6px;
-    transform: none;
-    max-width: none;
-    border-radius: 2px;
-  }
 
-  #hud-tip .status-bar-field {
-    padding: 2px 6px;
-    font-size: 9.5px;
-    line-height: 14px;
-  }
 
   /* 最后一段吃掉剩下的宽度：不然右侧会空出一截，看着像没画完 */
-  #hud-tip .status-bar-field:last-child {
-    flex: 1 1 auto;
-  }
 
   #hud-catch {
     width: min(92vw, 320px);
@@ -2334,9 +2115,6 @@ body {
     bottom: 6px;
   }
 
-  #hud-tip {
-    display: none;
-  }
 }
 
 .quiet-deck #hud { display: none !important; }

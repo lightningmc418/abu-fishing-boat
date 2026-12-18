@@ -10,7 +10,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "7.css": "^0.21.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
