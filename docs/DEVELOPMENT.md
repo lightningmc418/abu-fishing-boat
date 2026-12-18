@@ -102,6 +102,8 @@ docs/screenshots/    README 用的截图
 
 ## 截图与自检
 
+竖屏自检页 `/tools/portrait-test.html` 默认预览海上界面。使用 `?scene=home`、`?scene=port` 或 `?scene=warehouse` 切换预设场景。其他值保留默认场景，不接受自定义地址。
+
 先启动开发服务器并创建 `shots/` 目录。Windows 默认使用 Edge，可用环境变量 `BROWSER` 指定 Chromium 系浏览器的可执行文件路径。若端口变化，请同步修改命令中的地址。
 
 ```bash

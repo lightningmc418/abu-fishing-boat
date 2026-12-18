@@ -17,7 +17,12 @@
       // 用 iframe 造一个真正的 390×844 视口，再把里面的 #ui-dbg 抄出来。
       const f = document.getElementById('f');
       const q = new URLSearchParams(location.search);
-      if (q.get('src')) f.src = q.get('src');
+      // 只允许预设的本地场景，预览链接不能指定 iframe 地址。
+      switch (q.get('scene')) {
+        case 'home': f.src = '/?uidebug=1'; break;
+        case 'port': f.src = '/?port=1&uidebug=1'; break;
+        case 'warehouse': f.src = '/?wh=1&uidebug=1'; break;
+      }
       setTimeout(() => {
         const d = f.contentDocument;
         const el = d && d.getElementById('ui-dbg');
