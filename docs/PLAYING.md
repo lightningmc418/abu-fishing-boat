@@ -1,6 +1,10 @@
 # 玩家指南
 
+简体中文 · [English](PLAYING.en.md)
+
 [在线试玩](https://lightningmc418.github.io/abu-fishing-boat/) · [回到首页](../README.md)
+
+在主页点 English 或中文切换语言，两种语言共用同一份存档。
 
 ## 抛竿与收线
 

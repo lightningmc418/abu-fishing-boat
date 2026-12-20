@@ -1,3 +1,4 @@
+import { setupLanguage } from './ui/language';
 import { announceAchievement } from './ui/harbor';
 import { outfit, reef } from './scene/coast';
 import './style.css';
@@ -698,6 +699,7 @@ function toggleMute() {
 }
 syncMute();
 muteButton.onclick = toggleMute;
+setupLanguage();
 window.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
   const k = e.key.toLowerCase();

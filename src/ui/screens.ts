@@ -55,6 +55,7 @@ export class Screens {
     host.hidden = true;
     host.innerHTML = `
       <section id="home-win" aria-label="码头">
+        <button id="language" lang="en">English</button>
         <button id="home-mute" aria-pressed="false">静音</button>
         <div class="harbor-brand">
           <svg viewBox="0 0 90 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -157,7 +158,7 @@ export class Screens {
             <li><b>饵</b><span>12 类 × 24 规格 = 288 种。一次出海只能带 4 种，回港才换；海上点饵盒只是在这 4 只之间轮换。</span></li>
             <li><b>仓库</b><span>回港可「卸货结算」换钱，或「存入仓库」一条不卖留着。仓库能一键出售、多选打勾卖出，标本不卖；标本可花钱制作并摆上展示栏。容量随等级长：每级 +8 条，每 3 级 +2 格。</span></li>
             <li><b>一天</b><span>15 分钟。晨昏、日月沿固定弧线轮换，天气按晴 → 多云 → 阵雨走；阵雨天会压上低厚的灰云盖，雾更近、浪更碎，鱼口与鱼价也跟着变。</span></li>
-            <li><b>挂机</b><span>冰舱面板「回港」右边的「挂机」：自动抛竿、抬竿、收线。比手钓慢（等口 ×1.9、收线半速）、每竿约三成跑鱼、稀有鱼权重只有 0.35 倍；再点一下取下，回港自动停。</span></li>
+            <li><b>挂机</b><span>右下角「回港」左边的「挂机」：自动抛竿、抬竿、收线。比手钓慢（等口 ×1.9、收线半速）、每竿约三成跑鱼、稀有鱼权重只有 0.35 倍；再点一下取下，回港自动停。</span></li>
             <li><b>技术</b><span>three.js · TypeScript · Vite。鱼种底表由 <code>tools/fetch-fish.mjs</code> 从 GBIF / WoRMS 生成（CC BY 4.0），鱼侧视图由 <code>tools/fish-tex.py</code> 生成 6 套花纹变体，音效由 WebAudio 合成。</span></li>
             <li><b>操作</b><span id="about-ops">左键蓄力抛竿，咬钩点一下，搏斗按住收线；右键拖动或 <kbd>A</kbd>/<kbd>D</kbd> 环视，手机两指拖视角；右下角的「挂机」可自动钓（更慢、更少稀有鱼）。</span></li>
             <li><b>许可</b><span>代码以 MIT 许可发布；游戏内鱼图与界面素材为本项目自制，详见仓库 README。</span></li>

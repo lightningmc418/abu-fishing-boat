@@ -1,0 +1,422 @@
+{
+  "大黄鱼": {
+    "name": "Large yellow croaker",
+    "feature": "Golden flanks and a blunt head",
+    "habit": "Calls in spawning schools",
+    "distribution": "Yellow to South China seas",
+    "use": "Steamed or braised"
+  },
+  "小黄鱼": {
+    "name": "Small yellow croaker",
+    "feature": "Small golden body",
+    "habit": "Migrates in schools",
+    "distribution": "Bohai to East China Sea",
+    "use": "Fried or dried"
+  },
+  "银鲳": {
+    "name": "Silver pomfret",
+    "feature": "Flat silver disc",
+    "habit": "Schools offshore",
+    "distribution": "China's coastal seas",
+    "use": "Steamed"
+  },
+  "带鱼": {
+    "name": "Largehead hairtail",
+    "feature": "Ribbon-shaped silver body",
+    "habit": "Feeds at night",
+    "distribution": "Yellow to South China seas",
+    "use": "Pan-fried"
+  },
+  "蓝点马鲛": {
+    "name": "Japanese Spanish mackerel",
+    "feature": "Blue spots",
+    "habit": "Fast schooling hunter",
+    "distribution": "Bohai to East China Sea",
+    "use": "Dumpling filling"
+  },
+  "日本鲭": {
+    "name": "Chub mackerel",
+    "feature": "Wavy dark bars",
+    "habit": "Travels in schools",
+    "distribution": "China's coastal seas",
+    "use": "Salt-grilled"
+  },
+  "蓝圆鲹": {
+    "name": "Japanese scad",
+    "feature": "Blue back and forked tail",
+    "habit": "Swims in schools",
+    "distribution": "East and South China seas",
+    "use": "Pan-fried or in soup"
+  },
+  "真鲷": {
+    "name": "Red seabream",
+    "feature": "Pink scales and blue flecks",
+    "habit": "Forages near the bottom",
+    "distribution": "China's coastal seas",
+    "use": "Steamed or grilled"
+  },
+  "黑鲷": {
+    "name": "Black seabream",
+    "feature": "Dark deep body",
+    "habit": "Searches the shallows for food",
+    "distribution": "Coastal China",
+    "use": "Braised"
+  },
+  "黄鳍棘鲷": {
+    "name": "Yellowfin seabream",
+    "feature": "Yellow fins",
+    "habit": "Visits estuaries",
+    "distribution": "Southern bays",
+    "use": "Steamed"
+  },
+  "赤点石斑鱼": {
+    "name": "Hong Kong grouper",
+    "feature": "Red spots",
+    "habit": "Ambushes prey near rocks",
+    "distribution": "East and South China seas",
+    "use": "Steamed"
+  },
+  "青石斑鱼": {
+    "name": "Yellow grouper",
+    "feature": "Olive mottling",
+    "habit": "Shelters in reefs",
+    "distribution": "Bohai to South China Sea",
+    "use": "Steamed"
+  },
+  "斜带石斑鱼": {
+    "name": "Orange-spotted grouper",
+    "feature": "Orange spots and bands",
+    "habit": "Hunts near cover",
+    "distribution": "Taiwan Strait and South China Sea",
+    "use": "Fish soup"
+  },
+  "鞍带石斑鱼": {
+    "name": "Giant grouper",
+    "feature": "Heavy body and wide mouth",
+    "habit": "Patrols reefs",
+    "distribution": "South China Sea and Taiwan",
+    "use": "Steamed portions"
+  },
+  "花鲈": {
+    "name": "Spotted sea bass",
+    "feature": "Black spots on silver",
+    "habit": "Hunts in estuaries",
+    "distribution": "Coastal China",
+    "use": "Braised"
+  },
+  "鳜": {
+    "name": "Mandarin fish",
+    "feature": "Mottled flanks",
+    "habit": "Ambushes small fish",
+    "distribution": "Chinese river basins",
+    "use": "Steamed or fermented"
+  },
+  "鲤": {
+    "name": "Common carp",
+    "feature": "Large scales and barbels",
+    "habit": "Roots along the bottom",
+    "distribution": "Chinese fresh waters",
+    "use": "Sweet and sour"
+  },
+  "鲫": {
+    "name": "Goldfish",
+    "feature": "Deep body and rounded back",
+    "habit": "Favors quiet waters",
+    "distribution": "Chinese fresh waters",
+    "use": "Fish soup"
+  },
+  "草鱼": {
+    "name": "Grass carp",
+    "feature": "Long body with large scales",
+    "habit": "Grazes on plants",
+    "distribution": "Yangtze and Pearl rivers",
+    "use": "Hot pot"
+  },
+  "鲢": {
+    "name": "Silver carp",
+    "feature": "Low-set eyes",
+    "habit": "Filters plankton",
+    "distribution": "Chinese fresh waters",
+    "use": "Fish balls"
+  },
+  "鳙": {
+    "name": "Bighead carp",
+    "feature": "Large head and mottled body",
+    "habit": "Filters plankton",
+    "distribution": "Chinese fresh waters",
+    "use": "Fish head soup"
+  },
+  "青鱼": {
+    "name": "Black carp",
+    "feature": "Dark elongated body",
+    "habit": "Crushes shellfish",
+    "distribution": "Yangtze and Pearl rivers",
+    "use": "Smoked"
+  },
+  "团头鲂": {
+    "name": "Blunt snout bream",
+    "feature": "Blunt snout and tall back",
+    "habit": "Grazes in lakes",
+    "distribution": "Yangtze lakes",
+    "use": "Steamed"
+  },
+  "翘嘴鲌": {
+    "name": "Topmouth culter",
+    "feature": "Upturned mouth",
+    "habit": "Chases small fish",
+    "distribution": "Rivers and lakes",
+    "use": "Pan-fried"
+  },
+  "鳊": {
+    "name": "White bream",
+    "feature": "Flat silver sides",
+    "habit": "Browses aquatic plants",
+    "distribution": "Chinese rivers",
+    "use": "Braised"
+  },
+  "赤眼鳟": {
+    "name": "Barbel chub",
+    "feature": "Reddish eyes",
+    "habit": "Forages in rivers",
+    "distribution": "Yangtze and Pearl rivers",
+    "use": "Fish soup"
+  },
+  "黄颡鱼": {
+    "name": "Yellow catfish",
+    "feature": "Yellow sides and barbels",
+    "habit": "Bottom dweller",
+    "distribution": "Chinese fresh waters",
+    "use": "Braised"
+  },
+  "鲇": {
+    "name": "Amur catfish",
+    "feature": "Broad head and whiskers",
+    "habit": "Hunts at night",
+    "distribution": "Chinese fresh waters",
+    "use": "Stewed"
+  },
+  "泥鳅": {
+    "name": "Weather loach",
+    "feature": "Small barbels",
+    "habit": "Burrows in mud",
+    "distribution": "Chinese fresh waters",
+    "use": "Fish soup"
+  },
+  "黄鳝": {
+    "name": "Asian swamp eel",
+    "feature": "Slender scaleless body",
+    "habit": "Hides in burrows",
+    "distribution": "Chinese fresh waters",
+    "use": "Braised"
+  },
+  "日本鳗鲡": {
+    "name": "Japanese eel",
+    "feature": "Long flexible body",
+    "habit": "Migrates between rivers and sea",
+    "distribution": "Eastern China",
+    "use": "Glazed and grilled"
+  },
+  "花鳗鲡": {
+    "name": "Giant mottled eel",
+    "feature": "Marbled skin",
+    "habit": "Migrates between streams and sea",
+    "distribution": "South China and Taiwan",
+    "use": "Release"
+  },
+  "太平洋鳕": {
+    "name": "Pacific cod",
+    "feature": "Chin barbel",
+    "habit": "Lives in cold bottom waters",
+    "distribution": "Bohai and Yellow seas",
+    "use": "Fish steaks"
+  },
+  "鲻": {
+    "name": "Flathead grey mullet",
+    "feature": "Flat head and striped sides",
+    "habit": "Feeds in estuaries",
+    "distribution": "Coastal China",
+    "use": "Pan-fried"
+  },
+  "鮻": {
+    "name": "Redlip mullet",
+    "feature": "Red lips",
+    "habit": "Schools in brackish water",
+    "distribution": "Northern Chinese estuaries",
+    "use": "Braised"
+  },
+  "牙鲆": {
+    "name": "Olive flounder",
+    "feature": "Eyes on the left",
+    "habit": "Ambushes from sand",
+    "distribution": "Bohai to East China Sea",
+    "use": "Steamed"
+  },
+  "半滑舌鳎": {
+    "name": "Half-smooth tongue sole",
+    "feature": "Tongue-shaped body",
+    "habit": "Rests on soft sediment",
+    "distribution": "Bohai and Yellow seas",
+    "use": "Steamed"
+  },
+  "红鳍东方鲀": {
+    "name": "Tiger puffer",
+    "feature": "Dark patches and round body",
+    "habit": "Inflates when threatened",
+    "distribution": "Bohai to East China Sea",
+    "use": "Toxic. Specialist handling only"
+  },
+  "绿鳍马面鲀": {
+    "name": "Black scraper",
+    "feature": "Long snout and tough skin",
+    "habit": "Feeds near the bottom",
+    "distribution": "Yellow and East China seas",
+    "use": "Grilled"
+  },
+  "黄鳍金枪鱼": {
+    "name": "Yellowfin tuna",
+    "feature": "Long yellow fins",
+    "habit": "Fast pelagic hunter",
+    "distribution": "South China Sea and Pacific",
+    "use": "Tuna steaks"
+  },
+  "太平洋蓝鳍金枪鱼": {
+    "name": "Pacific bluefin tuna",
+    "feature": "Dark blue streamlined body",
+    "habit": "Long-distance migrant",
+    "distribution": "Northwest Pacific",
+    "use": "Sushi"
+  },
+  "鲣": {
+    "name": "Skipjack tuna",
+    "feature": "Dark belly stripes",
+    "habit": "Hunts in schools",
+    "distribution": "South China Sea and Pacific",
+    "use": "Bonito flakes"
+  },
+  "远东拟沙丁鱼": {
+    "name": "Pacific sardine",
+    "feature": "Silvery scales",
+    "habit": "Schools near the surface",
+    "distribution": "Bohai to East China Sea",
+    "use": "Canned"
+  },
+  "鳀": {
+    "name": "Japanese anchovy",
+    "feature": "Small silver body",
+    "habit": "Forms dense schools",
+    "distribution": "Bohai to East China Sea",
+    "use": "Fish sauce"
+  },
+  "黄鲫": {
+    "name": "Scaly hairfin anchovy",
+    "feature": "Long pectoral filament",
+    "habit": "Schools near shore",
+    "distribution": "Bohai to East China Sea",
+    "use": "Dried"
+  },
+  "刀鲚": {
+    "name": "Japanese grenadier anchovy",
+    "feature": "Tapered tail",
+    "habit": "Migrates upriver",
+    "distribution": "Lower Yangtze",
+    "use": "Steamed"
+  },
+  "香鱼": {
+    "name": "Ayu",
+    "feature": "Slender silver body",
+    "habit": "Grazes algae in streams",
+    "distribution": "Southeast China",
+    "use": "Salt-grilled"
+  },
+  "大银鱼": {
+    "name": "Large icefish",
+    "feature": "Translucent body",
+    "habit": "Feeds in open water",
+    "distribution": "Lakes and estuaries",
+    "use": "With eggs"
+  },
+  "鳡": {
+    "name": "Yellowcheek carp",
+    "feature": "Pointed head",
+    "habit": "Pursues other fish",
+    "distribution": "Chinese river basins",
+    "use": "Braised"
+  },
+  "松江鲈": {
+    "name": "Roughskin sculpin",
+    "feature": "Broad mottled head",
+    "habit": "Lives near the bottom",
+    "distribution": "Yangtze estuary and northern coast",
+    "use": "Traditional delicacy"
+  },
+  "鮸": {
+    "name": "Miiuy croaker",
+    "feature": "Silver flanks",
+    "habit": "Feeds near the bottom",
+    "distribution": "East and South China seas",
+    "use": "Fish balls"
+  },
+  "黄姑鱼": {
+    "name": "Yellow drum",
+    "feature": "Golden sheen",
+    "habit": "Schools near shore",
+    "distribution": "Bohai to East China Sea",
+    "use": "Steamed"
+  },
+  "棘头梅童鱼": {
+    "name": "Spinyhead croaker",
+    "feature": "Spiny head",
+    "habit": "Gathers in estuaries",
+    "distribution": "Coastal China",
+    "use": "Fried"
+  },
+  "金线鱼": {
+    "name": "Golden threadfin bream",
+    "feature": "Gold stripes",
+    "habit": "Forages above the seabed",
+    "distribution": "East and South China seas",
+    "use": "Pan-fried"
+  },
+  "太平洋鲱": {
+    "name": "Pacific herring",
+    "feature": "Silvery sides",
+    "habit": "Schools in cool water",
+    "distribution": "Yellow Sea",
+    "use": "Salted"
+  },
+  "斑鰶": {
+    "name": "Dotted gizzard shad",
+    "feature": "Dark shoulder spot",
+    "habit": "Schools near shore",
+    "distribution": "Bohai to East China Sea",
+    "use": "Dried"
+  },
+  "海鳗": {
+    "name": "Daggertooth pike conger",
+    "feature": "Long jaws and sharp teeth",
+    "habit": "Hunts on the seabed",
+    "distribution": "China's coastal seas",
+    "use": "Eel soup"
+  },
+  "大眼金枪鱼": {
+    "name": "Bigeye tuna",
+    "feature": "Large eyes",
+    "habit": "Dives after prey",
+    "distribution": "South China Sea and Pacific",
+    "use": "Canned"
+  },
+  "剑鱼": {
+    "name": "Swordfish",
+    "feature": "Long sword-shaped bill",
+    "habit": "Hunts in open water",
+    "distribution": "South China Sea and Pacific",
+    "use": "Fish steaks"
+  },
+  "翻车鲀": {
+    "name": "Ocean sunfish",
+    "feature": "Disc body with tall fins",
+    "habit": "Basks near the surface",
+    "distribution": "South China Sea and Pacific",
+    "use": "Observation"
+  }
+}

@@ -1,5 +1,7 @@
 # 开发与部署
 
+简体中文 · [English](DEVELOPMENT.en.md)
+
 [回到首页](../README.md) · [玩家指南](PLAYING.md)
 
 推荐 Node.js 22.12+（22.x）。在仓库根目录执行。
@@ -11,6 +13,7 @@ npm ci
 npm run dev        # http://127.0.0.1:5173，以终端输出为准
 npm run build      # 产物在 dist/
 npm run typecheck
+npm test
 ```
 
 用 `npm run preview` 预览生产构建。`tools/fish-tex.py` 只在需要重新生成鱼贴图时用（Python 3 + numpy + Pillow）。
@@ -21,13 +24,17 @@ npm run typecheck
 `https://<user>.github.io/<repo>/` 这种项目页、根域名页、Cloudflare Pages 都能直接跑。
 
 1. 仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**（一次即可）；
-2. 之后每次 push 到 `main`，`.github/workflows/pages.yml` 会 `npm ci → typecheck → build`，
+2. 之后每次 push 到 `main`，`.github/workflows/pages.yml` 会 `npm ci → typecheck → test → build`，
    再把 `dist/` 发到 Pages。
 
 也可以本地 `npm run build` 后把 `dist/` 丢进任意静态托管。
 
 > 运行时资源不要写 `/fish/xxx.png` 这种根绝对路径——项目页在 `/<repo>/` 下面会 404。
 > 统一走 `import.meta.env.BASE_URL`（见 `src/fish/fish.ts`、`src/ui/fishimg.ts`）。
+
+## 双语与音效
+
+主页语言开关保存到 `abu-language`，`?lang=en` 与 `?lang=zh` 可临时指定语言。界面词条见 `src/data/ui.en.json`，英文鱼种笔记见 `src/data/fish.en.json`。改动数据后运行 `npm test`。甲板、水花和雨滴使用 `src/audio/sfx.ts` 的 Web Audio 合成，受主页静音和 M 键控制。
 
 ## 内容规模
 

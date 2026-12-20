@@ -1,6 +1,10 @@
 # 阿布的渔船
 
+简体中文 · [English](README.en.md) · [Play in English](https://lightningmc418.github.io/abu-fishing-boat/?lang=en)
+
 **[在线试玩](https://lightningmc418.github.io/abu-fishing-boat/)** · [玩家指南](docs/PLAYING.md) · [开发与部署](docs/DEVELOPMENT.md) · [反馈问题](https://github.com/lightningmc418/abu-fishing-boat/issues/new/choose)
+
+主页右上角可切换中英文和声音，切换语言不会重置进度。
 
 一款第一人称海钓小游戏。选好四种饵，开船去灯塔附近钓鱼。回港后可以卖掉渔获，也可以把最满意的一条做成标本。
 
@@ -10,13 +14,13 @@
 
 1. 在码头点 **出海**。按住画面空白处蓄力，松开抛竿。
 2. 出现 **咬钩** 提示时点一下抬竿。按住收线，张力偏高就松手，尽量让指针留在绿色区间。
-3. 冰舱能装 **12 条**鱼。回港点 **分拣**，选出想留下的鱼存入仓库，再结算剩余渔获。
+3. 冰舱能装 **12 条**鱼。回港点 **挑选渔获**，选出想留下的鱼存入仓库，再结算剩余渔获。
 
 电脑和手机都能玩，无需登录。进度保存在当前浏览器，换设备、换网址或清除站点数据后不会自动同步。先别用无痕窗口开始长期收藏。
 
 ## 在海上待一天
 
-游戏里的一天约 **15 分钟**。点收音机换台，天黑时船灯会亮起。想安静看海，可以开启挂机，电脑按 **H** 隐藏或恢复界面。
+海浪间有船体轻响，下雨时能听见雨点，倒水和抄网也有各自的水声。游戏里的一天约 **15 分钟**。点收音机换台，天黑时船灯会亮起。想安静看海，可以开启挂机，电脑按 **H** 隐藏或恢复界面。
 
 | [午夜看灯塔](https://lightningmc418.github.io/abu-fishing-boat/?hour=0&weather=clear&skipintro=1) | [傍晚遇阵雨](https://lightningmc418.github.io/abu-fishing-boat/?hour=17&weather=rain&skipintro=1) |
 | --- | --- |

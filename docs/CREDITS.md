@@ -1,5 +1,7 @@
 # 许可与数据来源
 
+简体中文 · [English](CREDITS.en.md)
+
 代码以 [MIT](../LICENSE) 许可发布。游戏内鱼侧视图与界面素材为本项目自制；鱼种底表与代码分离，分类与学名按 CC BY 4.0 署名如下。
 
 [鱼种底表](../src/data/fish.zh.json) · [数据生成脚本](../tools/fetch-fish.mjs) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

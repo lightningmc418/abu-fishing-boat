@@ -23,7 +23,7 @@ export function showBook(eco: Economy) {
   const seen = new Set(eco.stats.speciesCaught);
   const dialog = panel('阿布的鱼类图鉴', `
     <div class="book-tools"><b>已发现 ${seen.size} / ${SPECIES.length}</b>
-    <select aria-label="筛选图鉴">${['全部','已发现','未发现','常见','少见','稀有','珍稀','传说'].map(t => '<option>'+t+'</option>').join('')}</select></div>
+    <select aria-label="筛选图鉴">${['全部','已发现','未发现','常见','少见','稀有','珍稀','传说'].map(t => '<option value="'+t+'">'+t+'</option>').join('')}</select></div>
     <article aria-live="polite"></article><div class="book-list"></div>
     <small>出售后，图鉴仍保留每种鱼的纪录。</small>`);
   const filter = dialog.querySelector('select')!;

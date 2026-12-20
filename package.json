@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node tools/check-language.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"
@@ -17,6 +18,6 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   },
-  "description": "第一人称渔船钓鱼 + 轻经营：60 种真实鱼、288 种饵、昼夜天气、仓库标本。three.js + TypeScript + Vite。",
+  "description": "阿布的渔船 | Abu’s Fishing Boat — a bilingual first-person fishing game built with Three.js, TypeScript and Vite.",
   "license": "MIT"
 }

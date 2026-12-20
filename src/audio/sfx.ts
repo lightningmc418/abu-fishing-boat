@@ -19,6 +19,9 @@ export class Sfx {
   private tickTimer = 0;
 
   private muted = false;
+  private nextLap = 0;
+  private nextRain = 0;
+  private nextHull = 0;
   private channel = 0;
   private beatAt = 0;
   private beat = 0;
@@ -41,6 +44,24 @@ export class Sfx {
       this.tone({freq,dur:calm ? 0.75 : 0.32,gain:0.068,type:calm?'sine':'triangle'});
       if (step%4===0) this.tone({freq:freq/2,dur:1.08,gain:0.07});
       this.beatAt=this.ctx.currentTime+(calm?0.46:0.3);
+    }
+    // Schedule against the audio clock so a slow frame never queues missed effects.
+    const now = this.ctx.currentTime;
+    if (!this.muted && !document.hidden && this.ctx.state === 'running') {
+      if (now >= this.nextLap) {
+        this.burst({ dur: 1.15, attack: .28, gain: .055, freq: 520, sweepTo: 150, q: .8 });
+        this.burst({ dur: .68, attack: .14, gain: .026, freq: 1600, sweepTo: 760, delay: .26 });
+        this.nextLap = now + 2.8 + Math.random() * 4;
+      }
+      if (rain > .02 && now >= this.nextRain) {
+        this.drops(5, .018 * rain, .28);
+        this.nextRain = now + .25 + Math.random() * .14;
+      }
+      if (now >= this.nextHull) {
+        this.burst({ dur: .42, attack: .08, gain: .065, freq: 270, sweepTo: 145, q: 7 });
+        this.burst({ dur: .16, gain: .04, freq: 165, q: 4, delay: .38 });
+        this.nextHull = now + 11 + Math.random() * 15;
+      }
     }
     const swell = 0.5 + Math.sin(time * 0.91 + Math.sin(time * 0.34)) * 0.5;
     this.surfGain.gain.setTargetAtTime(0.06 + swell * 0.08 + rain * 0.04, this.ctx.currentTime, 0.18);
@@ -92,7 +113,16 @@ export class Sfx {
   }
 
   /** 噪声爆：水花、断线、抛竿风声都是它的不同切片 */
+  private drops(count: number, gain: number, duration: number, delay = 0) {
+    for (let i = 0; i < count; i++) {
+      const freq = 900 + Math.random() * 3200;
+      this.burst({ freq, sweepTo: freq * .52, gain: gain * (.45 + Math.random() * .55),
+        q: 3, dur: .045 + Math.random() * .07, delay: delay + Math.random() * duration });
+    }
+  }
+
   private burst(opts: {
+    attack?: number;
     dur: number;
     gain: number;
     freq: number;
@@ -117,11 +147,11 @@ export class Sfx {
 
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, t0);
-    g.gain.linearRampToValueAtTime(opts.gain, t0 + Math.min(0.02, opts.dur * 0.2));
+    g.gain.linearRampToValueAtTime(opts.gain, t0 + (opts.attack ?? Math.min(0.02, opts.dur * 0.2)));
     g.gain.exponentialRampToValueAtTime(0.0008, t0 + opts.dur);
 
     src.connect(filter).connect(g).connect(this.master);
-    src.start(t0);
+    src.start(t0, Math.random() * this.noise.duration);
     src.stop(t0 + opts.dur + 0.05);
   }
 
@@ -156,10 +186,12 @@ export class Sfx {
   /* ---------------- 具体音效 ---------------- */
 
   cast() {
+    this.latch();
     this.burst({ dur: 0.32, gain: 0.16, freq: 900, sweepTo: 2600, q: 0.8 });
   }
 
   splash() {
+    this.drops(8, .048, .35, .06);
     this.burst({ dur: 0.26, gain: 0.22, freq: 1400, sweepTo: 420, q: 0.7 });
     this.tone({ freq: 320, to: 180, dur: 0.14, gain: 0.08, type: 'sine' });
   }
@@ -176,6 +208,8 @@ export class Sfx {
   }
 
   landed(rare = false) {
+    this.burst({ dur: .18, gain: .14, freq: 240, sweepTo: 90, q: 1.6 });
+    this.drops(6, .03, .25);
     if (rare) this.tone({ freq: 1760, dur: 0.48, gain: 0.08, type: 'sine', delay: 0.34 });
     this.tone({ freq: 660, dur: 0.14, gain: 0.14, type: 'triangle' });
     this.tone({ freq: 880, dur: 0.18, gain: 0.12, type: 'triangle', delay: 0.1 });
@@ -209,6 +243,7 @@ export class Sfx {
 
   /** 倒水：连着一股低通噪声 */
   pour() {
+    this.drops(16, .038, .72, .22);
     this.burst({ dur: 0.55, gain: 0.14, freq: 1100, sweepTo: 520, q: 0.8 });
     this.burst({ dur: 0.5, gain: 0.09, freq: 2600, sweepTo: 1400, q: 1.6, delay: 0.05 });
   }
@@ -221,6 +256,7 @@ export class Sfx {
 
   /** 渔网抖水 */
   cloth() {
+    this.drops(7, .032, .36, .1);
     this.burst({ dur: 0.3, gain: 0.1, freq: 950, sweepTo: 500, q: 1.0 });
     this.burst({ dur: 0.14, gain: 0.07, freq: 1800, q: 1.4, delay: 0.12 });
   }

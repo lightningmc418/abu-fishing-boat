@@ -164,7 +164,7 @@ export class Warehouse {
       const i = Number(slot.dataset.slot);
       const uid = this.deps.economy.shelf[i];
       if (uid === null || uid === undefined) {
-        this.deps.hud.toast('空格子：在左边点一条鱼，做成标本');
+        this.deps.hud.toast('空格子：在渔获管理点一条鱼，做成标本');
         return;
       }
       this.openDetail(uid, i);
@@ -399,7 +399,7 @@ export class Warehouse {
           ? `标本摆在展示栏第 ${shelfSlot + 1} 格，可以拖到任意一格；取下会回到"未做标本"，钱不退。`
           : isSpec
             ? '这件标本暂时不在展示栏上（先取下一件再摆）。'
-            : `做成标本：¥${cost.toLocaleString('zh-CN')}。标本会出现在右边展示栏，能拖动摆位。`
+            : `做成标本：¥${cost.toLocaleString('zh-CN')}。标本会出现在展示栏，能拖动摆位。`
       }</p>
       <div class="wh-detail-foot">
         ${

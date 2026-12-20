@@ -1,5 +1,7 @@
 # 参与《阿布的渔船》
 
+简体中文 · [English](CONTRIBUTING.en.md)
+
 [玩家指南](docs/PLAYING.md) · [本地运行与调试](docs/DEVELOPMENT.md) · [提交反馈](https://github.com/lightningmc418/abu-fishing-boat/issues/new/choose)
 
 ## 反馈问题
@@ -17,6 +19,7 @@
 ```bash
 npm ci
 npm run typecheck
+npm test
 npm run build
 ```
 

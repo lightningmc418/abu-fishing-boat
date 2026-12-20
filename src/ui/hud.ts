@@ -496,7 +496,10 @@ export function createHud(): Hud {
 
     setWorld(w) {
       const text = `${w.clock} · ${w.weather} · Lv.${w.level}`;
-      if (clockEl.textContent !== text) clockEl.textContent = text;
+      if (clockEl.dataset.time !== text) {
+        clockEl.dataset.time = text;
+        clockEl.textContent = text;
+      }
       clockEl.classList.toggle('night', w.phase === 'night');
     },
 

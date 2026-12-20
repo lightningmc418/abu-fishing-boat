@@ -291,3 +291,40 @@ dialog.boat-book:has(.book-list) .window { background:linear-gradient(155deg,#d1
 #hud #screens #wh-detail { display:flex; flex-direction:column; max-height:94dvh }
 #hud #screens #wh-detail .window-body { overflow:auto }
 #hud #screens #port-win .title-bar::before { right:32% }
+
+#language {
+  position:fixed; right:126px; top:14px; padding:7px 13px;
+  color:white; background:#0d375c99; border:1px solid #ffffff8a; border-radius:30px;
+}
+html[lang=en] :is(.about-list,.help-list)[lang=zh-CN],
+html[lang=zh-CN] :is(.about-list,.help-list)[lang=en] { display:none!important }
+html[lang=en] .title-bar-controls button[aria-label=Close]:empty::before { content:'Back' }
+html[lang=en] .harbor-brand h1 { font-size:31px; white-space:normal; line-height:1.05 }
+html[lang=en] .harbor-brand span { display:none }
+html[lang=en] .sail-tools button { padding:8px 12px }
+html[lang=en] .hud-label { flex-basis:42px }
+html[lang=en] #cast-guide { max-width:min(90vw,420px); white-space:normal }
+html[lang=en] .book-list button { font-size:11px; line-height:1.1; overflow-wrap:anywhere }
+html[lang=en] .about-list li { grid-template-columns:72px 1fr }
+html[lang=en] .wh-sci dt { min-width:44px }
+html[lang=en] #hud-lure { overflow-wrap:anywhere }
+html[lang=en] :is(.wh-main,.lure-name,.slot,.catch-name,.port-fname) { overflow-wrap:anywhere; white-space:normal }
+@media(max-width:540px) {
+  html[lang=en] #hud #screens .window .harbor-tabs button { font-size:11px; padding:4px }
+  html[lang=en] #hud #screens #warehouse-win .title-bar::before { display:none }
+  html[lang=en] .harbor-brand h1 { font-size:26px }
+  html[lang=en] #hud #hud-lure { max-width:42vw; font-size:12px }
+}
+
+html[lang=en] .harbor-brand h1 { font-family:Arial,sans-serif; text-wrap:balance; letter-spacing:-.025em }
+html[lang=en] #hud #screens .slot-strip { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+html[lang=en] #hud #screens :is(.slot,.grid-lure) { border-radius:10px; height:auto; width:100% }
+html[lang=en] #hud #screens :is(.slot,.grid-lure) b { white-space:normal }
+#hud #screens .grid-lure.on :is(b,i) { color:white; text-shadow:0 1px 2px #094877 }
+dialog.boat-book .book-list button[aria-pressed=true] { background:#12689a }
+html[lang=en] dialog.boat-book .book-list button { height:108px }
+html[lang=en] #hud #hud-hold { width:min(300px,92vw) }
+html[lang=en] .hold-name { white-space:normal }
+html[lang=en] .about-list b { white-space:normal }
+html[lang=en] .about-list li { display:grid; grid-template-columns:74px minmax(0,1fr) }
+html[lang=en] .about-list span { overflow-wrap:anywhere }
