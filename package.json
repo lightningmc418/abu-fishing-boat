@@ -11,12 +11,12 @@
     "test": "node tools/check-language.mjs"
   },
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "@types/three": "^0.187.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "description": "阿布的渔船 | Abu’s Fishing Boat — a bilingual first-person fishing game built with Three.js, TypeScript and Vite.",
   "license": "MIT"
